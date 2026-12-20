@@ -1,0 +1,147 @@
+---
+const steps=[
+  {name:'Plan the move',title:'Know what can’t break.',text:'A reporting app runs on a laptop. Before moving it, I map the app, the report worker, and the data. The move only passes if existing reports are intact and new ones still complete.',result:'Keep the old instance available. Verify a backup before moving traffic.'},
+  {name:'Build the setup',title:'Follow one request.',text:'The gateway sends the request to the app. The app records the job before acknowledging it. A separate worker picks it up, builds the report, and writes the result.',result:'Request R-42: accepted → processing → report ready.'},
+  {name:'Test the recovery',title:'Stop the worker mid-report.',text:'The app can still accept requests because the worker is separate. R-42 shows as delayed, not done. A supervisor restarts the worker. It picks up the saved job and checks for an existing result before writing.',result:'Same request R-42: delayed → retried → report ready.'},
+  {name:'Hand it over',title:'Make it operable without me.',text:'Leave the next operator a deploy checklist, health checks for the app and worker, and a recovery runbook. Show how to spot a stuck job, verify a restore, and roll back the deployment.',result:'Handoff: deploy checklist · health checks · recovery and rollback runbook.'},
+];
+const traces=[
+  ['Today','Runs on a laptop','Before moving','Backup + rollback point'],
+  ['R-42','Accepted','Worker','Report ready'],
+  ['R-42','Delayed, not lost','Worker restarts','Report ready after retry'],
+  ['Deploy','Checklist','Operate','Health checks + runbook'],
+];
+---
+<section id="process" class="process" data-process data-arrival-method aria-labelledby="process-title">
+  <div class="wrap process-shell">
+    <header class="process-intro">
+      <p class="eyebrow">HOW I BUILD A SYSTEM</p>
+      <h2 id="process-title" tabindex="-1">From a working app to a system you can run.</h2>
+      <p class="process-lede">Moving a reporting app off a laptop is the easy part. Keeping jobs intact, recovering from failure, and handing it over are what make it useful.</p>
+    </header>
+    <div id="method-steps" class="process-layout">
+      <figure class="bench" data-process-bench data-beat="0" aria-label="Illustrative migration architecture">
+        <div class="bench-top"><span>REPORTING APP MIGRATION</span><span data-beat-count>01 / 04</span></div>
+        <svg viewBox="0 0 600 294" aria-hidden="true" class="bench-map">
+          <defs>
+            <pattern id="migrationDot" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".9" fill="#92a994" opacity=".32"/></pattern>
+            <marker id="migrationArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 10 5 0 10z" fill="#97c8aa"/></marker>
+          </defs>
+          <rect width="600" height="294" fill="url(#migrationDot)"/>
+          <g class="diagram-setup">
+            <rect x="25" y="28" width="181" height="231" rx="12" class="boundary origin-box"/>
+            <rect x="231" y="28" width="345" height="231" rx="12" class="boundary host-box"/>
+            <text x="43" y="56" class="minor">TODAY / LAPTOP</text>
+            <text x="248" y="56" class="minor">TARGET / SMALL SERVER</text>
+            <path d="M63 84h104v68H63z M51 161h128l-6 10H57z" class="laptop"/>
+            <text x="115" y="113" text-anchor="middle">Reporting app</text>
+            <text x="115" y="135" text-anchor="middle" class="minor">APP + WORKER + DATA</text>
+            <path d="M115 174v26" class="pipe dashed"/>
+            <rect x="51" y="211" width="128" height="32" rx="5" class="node"/>
+            <text x="115" y="231" text-anchor="middle" class="minor">ROLLBACK POINT</text>
+            <path d="M194 136h44" class="pipe dashed"/>
+          </g>
+          <g class="diagram-plan">
+            <text x="268" y="133">Move the app and data.</text>
+            <text x="268" y="162" class="minor">CHECK OLD REPORTS + RUN A NEW ONE</text>
+            <path d="M268 188h267" class="pipe dashed"/>
+          </g>
+          <g class="diagram-live">
+            <path d="M325 103h29m77 0h29M503 129v53M460 212h-47" class="pipe live-line"/>
+            <rect x="246" y="78" width="79" height="51" rx="7" class="node"/>
+            <rect x="354" y="78" width="77" height="51" rx="7" class="node"/>
+            <rect x="460" y="78" width="100" height="51" rx="7" class="node"/>
+            <rect x="460" y="182" width="100" height="54" rx="7" class="node worker"/>
+            <rect x="306" y="182" width="107" height="54" rx="7" class="node"/>
+            <text x="285" y="108" text-anchor="middle">Gateway</text>
+            <text x="393" y="108" text-anchor="middle">App</text>
+            <text x="510" y="108" text-anchor="middle">Saved jobs</text>
+            <text x="510" y="214" text-anchor="middle">Worker</text>
+            <text x="360" y="214" text-anchor="middle">Report store</text>
+            <text x="251" y="211" class="minor">RESULT</text>
+          </g>
+          <g class="diagram-fault">
+            <path d="M484 173l9-9m0 9-9-9" class="fault"/>
+            <text x="503" y="164" class="alarm">RESTART</text>
+            <path d="M449 159h-27v21" class="pipe dashed"/>
+          </g>
+          <g class="diagram-ops">
+            <path d="M251 153h175" class="pipe dashed"/>
+            <text x="251" y="147" class="minor">CHECK APP + WORKER</text>
+          </g>
+        </svg>
+        <div class="trace-strip" aria-hidden="true">
+          {traces.map(([left,first,right,last],i)=><div class="trace" data-trace={i}><span><small>{left}</small><b>{first}</b></span><span><small>{right}</small><b>{last}</b></span></div>)}
+        </div>
+        <figcaption class="bench-caption">Illustrative scenario, not client work.</figcaption>
+      </figure>
+      <ol class="process-steps">
+        {steps.map((step,i)=><li data-process-step={i}>
+          <div class="step-copy">
+            <p class="eyebrow">{step.name}</p>
+            <h3>{step.title}</h3>
+            <p>{step.text}</p>
+            <p class="step-result">{step.result}</p>
+          </div>
+        </li>)}
+      </ol>
+    </div>
+    <aside class="method-evidence" aria-label="Project evidence">
+      <p class="eyebrow">WHAT I’VE ACTUALLY TESTED</p>
+      <a href="/work/forge/">Forge <span>Plugin supervision and restart</span></a>
+      <a href="/work/opertur/">OPERtur <span>Installed boot and persistence in a VM</span></a>
+    </aside>
+  </div>
+</section>
+<script>import '../runtime/process';</script>
+<style>
+.process{color:#eeeae0}
+.process-shell{padding:clamp(15px,2.6vw,36px) 0 clamp(52px,8vw,100px)}
+.process-intro{margin-bottom:clamp(12px,2.2vw,29px)}
+.process-intro h2{font-size:clamp(2.1rem,5vw,4.8rem);line-height:1;letter-spacing:-.05em;margin:.16em 0 .24em;max-width:22ch;text-wrap:balance}
+.process-intro .eyebrow,.process-intro h2,.process-lede{text-shadow:0 2px 13px #111713,0 0 26px #111713}
+.process-lede{color:#d7e0d6;max-width:67ch;line-height:1.52;margin:0}
+.process-layout{display:grid;grid-template-columns:minmax(0,1.46fr) minmax(0,1fr);gap:clamp(20px,4vw,60px);align-items:start}
+.bench{position:sticky;top:78px;border:1px solid #81978284;border-radius:13px;background:#141c17e3;backdrop-filter:blur(9px);box-shadow:0 15px 60px #0004;overflow:hidden;min-width:0}
+.bench-top,.bench-caption{padding:.62rem .95rem;font:.73rem/1.4 ui-monospace,monospace}
+.bench-top{display:flex;justify-content:space-between;gap:1rem;color:#c8e5d1;border-bottom:1px solid #83968852}
+.bench-caption{color:#c4d4c8;border-top:1px solid #83968852}
+.bench-map{display:block;width:100%;height:auto;color:#e9f0e7}
+.bench-map text{font:650 15px ui-sans-serif,system-ui;fill:currentColor}
+.bench-map .minor,.bench-map .alarm{font:600 11px ui-monospace,monospace;letter-spacing:.05em}
+.bench-map .minor{color:#bad2bf}.bench-map .alarm{color:#ffc39b}
+.boundary{fill:#1d2922;fill-opacity:.64;stroke:#607365;stroke-width:1}
+.host-box{stroke:#82a18c;stroke-dasharray:5 4}
+.node,.laptop{fill:#2c3c33;stroke:#8eae99;stroke-width:1.35;stroke-linejoin:round}
+.pipe{fill:none;stroke:#97c8aa;stroke-width:1.6;marker-end:url(#migrationArrow)}
+.dashed{stroke-dasharray:5 4}.fault{stroke:#ffb181;stroke-width:2.5;fill:none}
+.diagram-live,.diagram-fault,.diagram-ops,.diagram-plan{transition:opacity .28s;opacity:0}
+.bench[data-beat="0"] .diagram-plan,.bench:not([data-beat="0"]) .diagram-live,.bench[data-beat="2"] .diagram-fault,.bench[data-beat="3"] .diagram-ops{opacity:1}
+.bench .worker{transition:stroke .25s}
+.bench[data-beat="2"] .worker{stroke:#ffb181}
+.bench[data-beat="1"] .live-line,.bench[data-beat="2"] .live-line{stroke-dasharray:7 6;animation:flow 1.35s linear 2}
+@keyframes flow{to{stroke-dashoffset:-39}}
+.trace-strip{border-top:1px solid #83968852}
+.trace{display:none;grid-template-columns:1fr 1fr;gap:1rem;padding:.6rem .95rem;background:#263a2e7d}
+.trace span{display:grid;gap:.16rem}.trace small{color:#adc5b3;font:.73rem ui-monospace,monospace}.trace b{font-size:.87rem;color:#e8f3e9}
+.bench[data-beat="0"] [data-trace="0"],.bench[data-beat="1"] [data-trace="1"],.bench[data-beat="2"] [data-trace="2"],.bench[data-beat="3"] [data-trace="3"]{display:grid}
+.bench[data-beat="2"] .trace span:first-child b{color:#ffc39b}
+.process-steps{padding:0;margin:0;list-style:none}
+.process-steps li{min-height:clamp(280px,49svh,470px);display:flex;align-items:center}
+.process-steps li:first-child{align-items:flex-start}
+.step-copy{padding:clamp(13px,2vw,24px);border:1px solid #87a59259;border-radius:12px;background:#171e1ae0;backdrop-filter:blur(10px)}
+.step-copy h3{font-size:clamp(1.45rem,2.9vw,2.55rem);line-height:1.05;letter-spacing:-.04em;margin:.36em 0 .55em}
+.step-copy p:not(.eyebrow){color:#d8e0d7;line-height:1.5;margin-bottom:.75em}
+.step-copy .step-result{color:#b3e7c5!important;margin-bottom:0!important}
+.method-evidence{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem 1.5rem;border-top:1px solid #8fafa273;padding-top:1.05rem}
+.method-evidence a{min-height:44px;display:inline-flex;align-items:center;flex-wrap:wrap;gap:.3rem .6rem;color:#d7f2de}
+.method-evidence a span{font-size:.89rem;color:#bed0c1}
+@media(max-width:690px){
+  .process-layout{display:block}
+  .bench{top:68px;z-index:2;margin-bottom:.8rem}
+  .bench svg{max-height:26svh}
+  .process-steps li{min-height:clamp(228px,39svh,350px)}
+}
+@media(max-height:540px){.bench{position:static}}
+@media(prefers-reduced-motion:reduce){.bench{position:static}.bench *{animation:none!important;transition:none!important}.process-steps li{min-height:0;padding:.5rem 0}}
+</style>

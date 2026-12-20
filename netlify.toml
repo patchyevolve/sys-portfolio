@@ -1,3 +1,11 @@
 [build]
-  command = "python build.py"
-  publish = "_site"
+  base = "signal-path"
+  command = "npm run release"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "24"
+  ASTRO_TELEMETRY_DISABLED = "1"
+
+[context.production.environment]
+  PUBLIC_SIGNAL_RELEASE = "1"

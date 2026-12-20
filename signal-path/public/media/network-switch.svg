@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="520" viewBox="0 0 700 520" role="img" aria-label="Exploded network switch illustration">
+<defs><pattern id="grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M0 25V0h25" fill="none" stroke="#223e30" stroke-opacity=".095"/></pattern><linearGradient id="top" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#3d4841"/><stop offset="1" stop-color="#151e1a"/></linearGradient><linearGradient id="front"><stop stop-color="#18221c"/><stop offset="1" stop-color="#33463b"/></linearGradient><clipPath id="case"><path d="M133 340L438 283L570 348L264 408Z"/></clipPath></defs>
+<rect x="38" y="29" width="610" height="440" fill="url(#grid)"/><g stroke="#365747" stroke-opacity=".5" stroke-dasharray="4 8" fill="none"><path d="M123 185l10 155M430 133l8 150M572 195l-2 153M258 252l6 156"/></g>
+<path d="M94 397l355-72 171 78-356 72z" fill="#273b32" opacity=".08"/><path d="M133 340l305-57 132 65-306 60z" fill="url(#top)" stroke="#536b5d"/><path d="M133 340l131 68v38l-131-68z" fill="#141e18"/><path d="M264 408l306-60v38l-306 60z" fill="url(#front)"/>
+<path d="M133 349l131 68 306-60" fill="none" stroke="#61836e" opacity=".72"/><g fill="#101813" stroke="#658172" stroke-width="1">
+<path d="M286 417l23-5v17l-23 4z"/><path d="M316 411l23-5v17l-23 4z"/><path d="M346 405l23-5v17l-23 4z"/><path d="M376 399l23-5v17l-23 4z"/><path d="M406 393l23-5v17l-23 4z"/><path d="M436 387l23-5v17l-23 4z"/><path d="M466 381l23-5v17l-23 4z"/><path d="M496 375l23-5v17l-23 4z"/></g>
+<circle cx="542" cy="373" r="3" fill="#a3f7ca"/><path d="M155 298l284-56 108 52-283 57z" fill="#263c2f" stroke="#688b74"/><path d="M155 298l109 53v10l-109-53zm109 53l283-57v10l-283 57z" fill="#1d2b21"/>
+<g fill="none" stroke="#82b697" stroke-width="1.4" opacity=".76"><path d="M196 296l96-18 42 18 157-30m-214 73 64-12 38-32 54-11m-195 37 47-9 19-20 47-9m-99 46 103-21 37 16 106-23"/></g>
+<path d="M304 301l60-11 37 17-60 12z" fill="#15241b" stroke="#a0c9ad"/><path d="M328 303l37-7 23 11-37 7z" fill="#405f4b"/>
+<path d="M123 175l307-56 142 66-314 58z" fill="url(#top)" stroke="#50675a"/><path d="M123 175l135 68v10l-135-68zm135 68l314-58v10l-314 58z" fill="#26382c"/><path d="M160 173l268-49 107 50-271 51z" fill="none" stroke="#667e6e" opacity=".7"/>
+<g fill="#759482" opacity=".65"><path d="M348 160l56-10 6 3-55 10z"/><path d="M357 165l56-10 6 3-56 10z"/><path d="M367 169l56-10 6 3-56 10z"/></g>
+<g font-family="monospace" font-size="12" fill="#42634f"><text x="48" y="55">FIG. 01 / NETWORK FABRIC</text><text x="529" y="465">EXPLODED VIEW</text></g><path d="M43 69h25m-25 0v25m600 328v25h-25" fill="none" stroke="#638d72" opacity=".55"/>
+</svg>

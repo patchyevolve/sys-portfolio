@@ -1,0 +1,163 @@
+"""Private production-build acceptance against a real loopback HTTP server."""
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+import gzip, json, os, re
+from playwright.sync_api import sync_playwright
+
+root=Path(__file__).resolve().parents[1]
+dist=root/'dist'
+qa=root/'.qa'
+qa.mkdir(exist_ok=True)
+assert (dist/'404.html').exists()
+
+class Site(SimpleHTTPRequestHandler):
+    def log_message(self,*args): pass
+    def send_error(self,code,message=None,explain=None):
+        if code!=404: return super().send_error(code,message,explain)
+        data=(dist/'404.html').read_bytes()
+        self.send_response(404)
+        self.send_header('Content-Type','text/html; charset=utf-8')
+        self.send_header('Content-Length',str(len(data)))
+        self.end_headers()
+        if self.command!='HEAD': self.wfile.write(data)
+
+class QA:
+    def __init__(self,browser,base):
+        self.browser,self.base=browser,base
+        self.errors=[]
+    def page(self,**options):
+        p=self.browser.new_context(**options).new_page()
+        p.on('pageerror',lambda e:self.errors.append(str(e)))
+        p.add_init_script("""
+          window.seenWipe=false;
+          new MutationObserver(changes=>{
+            if(changes.some(c=>[...c.addedNodes].some(n=>n.classList?.contains('wipe-canvas')))) window.seenWipe=true;
+          }).observe(document,{subtree:true,childList:true});
+        """)
+        return p
+    def go(self,p,path='/'):
+        return p.goto(self.base+path,wait_until='load')
+    def screenshot(self,p,name,sel=None):
+        if sel: p.locator(sel).screenshot(path=qa/name)
+        else:p.screenshot(path=qa/name)
+    def verify(self):
+        p=self.page(viewport={'width':1440,'height':900})
+        pulled=[]
+        p.on('request',lambda r:pulled.append(r.url))
+        assert self.go(p).status==200
+        assert p.locator('h1').inner_text()=='Systems you can trace.'
+        assert p.locator('a[data-project-card]').count()==12
+        routes=p.locator('a[data-project-card]').evaluate_all('(els)=>els.map(a=>a.getAttribute("href"))')
+        assert len(set(routes))==12
+        assert not any(re.search(r'\.(webm|mp4)$',u) for u in pulled)
+        self.screenshot(p,'home.png')
+        p.locator('#process').scroll_into_view_if_needed()
+        p.wait_for_selector('#process[data-process-enhanced]')
+        def beat(n,match):
+            p.locator(f'[data-process-step] >> nth={n}').evaluate("el=>{const dest=el.getBoundingClientRect().top+scrollY-innerHeight*.49;scrollTo(0,dest)}")
+            p.wait_for_function('(val)=>document.querySelector("[data-process-counter]")?.textContent.includes(val)',arg=match)
+        for i in [0,1,2,0]: beat(i,f'0{i+1} / 03')
+        self.screenshot(p,'process.png')
+        print('PASS Home, all catalog entries, reversible Plan/System/Proof, no eager video')
+        p.locator('#work-forge').click()
+        p.wait_for_url('**/work/forge/')
+        assert p.evaluate('window.seenWipe')
+        p.locator('.wipe-canvas').wait_for(state='detached',timeout=2000)
+        self.screenshot(p,'forge.png')
+        p.locator('[data-all-projects]').click()
+        p.wait_for_url('**/#work')
+        p.wait_for_function("document.activeElement?.id==='work-forge'")
+        p.locator('#work-opertur').press('Enter')
+        p.wait_for_url('**/work/opertur/')
+        p.go_back()
+        p.wait_for_url('**/#work')
+        p.wait_for_function("document.activeElement?.id==='work-opertur'")
+        print('PASS real navigation, pixel wipe, explicit return focus and keyboard/native Back')
+        recorded=[]
+        for route in routes:
+            assert self.go(p,route).status==200
+            assert p.locator('h1').count()==1
+            assert not p.evaluate('window.seenWipe')
+            assert p.locator('#workflow .workflow li').count()>0
+            assert p.locator('#overview p').count()>=2
+            if p.locator('#preview strong').inner_text().startswith('Recorded'): recorded.append(route)
+            video=p.locator('video')
+            assert video.count()==1 and video.get_attribute('preload')=='none'
+            assert video.evaluate("async v=>{const t=new Promise((_,reject)=>setTimeout(()=>reject(Error('cannot play')),4500)); await Promise.race([v.play(),t]);const ok=v.duration>0;v.pause();return ok}")
+            p.locator("#preview summary").click()
+            assert p.locator('#preview details p').inner_text()
+            if 'network-fundamentals-lab' in route:
+                assert not p.locator('a[href*="github.com"]').count()
+        assert recorded==['/work/sprintbridge/']
+        assert self.go(p,'/work/unknown/').status==404
+        print('PASS all 12 direct routes, workflows, poster/video playback, labels, and real 404')
+        self.go(p,'/#lab')
+        p.wait_for_selector('[data-lab-ui]:visible')
+        for i in range(6):
+            p.locator('[data-experiment]').nth(i).click()
+            assert p.locator('[data-face-label]').inner_text().startswith('Live View')
+            p.locator('[data-step]').click()
+            if i==1:p.wait_for_function("document.querySelector('[data-lab-detail]').textContent.includes('Matches the fixed')")
+            else:assert not p.locator('[data-lab-progress]').inner_text().startswith('0')
+            p.locator('[data-face-next]').click()
+            p.wait_for_function("document.querySelector('[data-face-label]').textContent.startsWith('Source')")
+            assert p.locator('[data-face-pane]:visible').count()==1
+            assert p.locator('[data-lab-source]').inner_text().startswith('{id:')
+            p.locator('[data-face-next]').press('ArrowRight')
+            p.wait_for_function("document.querySelector('[data-face-label]').textContent.startsWith('Notes')")
+            assert p.locator('[data-face-pane]:visible').count()==1
+            p.locator('[data-face-prev]').click()
+            p.wait_for_function("document.querySelector('[data-face-label]').textContent.startsWith('Source')")
+            p.locator('[data-face-prev]').click()
+            p.wait_for_function("document.querySelector('[data-face-label]').textContent.startsWith('Live View')")
+            if i in [0,5]: assert p.locator('[data-lab-progress]').inner_text().startswith('1')
+        p.locator('[data-experiment]').nth(0).click()
+        self.screenshot(p,'lab.png','#lab')
+        p.locator('#about').scroll_into_view_if_needed()
+        assert p.locator('#about').evaluate("el=>getComputedStyle(el).backgroundColor")=='rgb(244, 240, 229)'
+        self.screenshot(p,'about.png','#about')
+        print('PASS 6 Lab interactions, fixed SHA-256 known answer, all cylinder faces, and ivory About')
+        for width in [320,390,768]:
+            m=self.page(viewport={'width':width,'height':844},reduced_motion='reduce',has_touch=True)
+            self.go(m,'/#lab')
+            assert m.evaluate('document.documentElement.scrollWidth===innerWidth'),('main overflow',width)
+            assert not m.locator('#process[data-process-enhanced]').count()
+            m.locator('[data-face-next]').tap()
+            assert m.locator('[data-face-label]').inner_text().startswith('Source')
+            if width==390:self.screenshot(m,'mobile.png')
+            self.go(m,'/#work');m.locator('#work-network-fundamentals-lab').tap()
+            m.wait_for_url('**/work/network-fundamentals-lab/')
+            assert m.evaluate('document.documentElement.scrollWidth===innerWidth'),('detail overflow',width)
+            assert not m.evaluate('window.seenWipe')
+            m.locator('[data-all-projects]').tap()
+            m.wait_for_function("document.activeElement?.id==='work-network-fundamentals-lab'")
+            m.context.close()
+        n=self.page(java_script_enabled=False,viewport={'width':390,'height':844})
+        self.go(n,'/#lab')
+        assert n.locator('[data-lab-fallback] li').count()==6 and n.locator('[data-lab-fallback]').is_visible()
+        assert n.locator('[data-process-step]').count()==3
+        n.locator('#work-forge').click()
+        assert n.locator('#workflow').is_visible()
+        assert n.locator('video').is_visible()
+        n.locator('[data-all-projects]').click();n.wait_for_url('**/#work')
+        print('PASS mobile 320/390/768, reduced motion, and no JavaScript reading/navigation')
+        assert not self.errors,self.errors
+
+with ThreadingHTTPServer(('127.0.0.1',0),partial(Site,directory=dist)) as server:
+    Thread(target=server.serve_forever,daemon=True).start()
+    with sync_playwright() as p:
+        chrome=p.chromium.launch(executable_path=os.environ.get('CHROMIUM'),headless=True,args=['--disable-dev-shm-usage'])
+        print('Chromium',chrome.version)
+        QA(chrome,f'http://127.0.0.1:{server.server_port}').verify()
+        chrome.close()
+files=[p for p in dist.rglob('*') if p.is_file()]
+assert not any(p.suffix in ['.map','.zip','.env','.json'] for p in files)
+html=[p for p in files if p.suffix=='.html']
+assert len(html)==14 and all('noindex,nofollow,noarchive' in p.read_text() for p in html)
+assert not any('AI Ideas Pipeline' in p.read_text() or '/home/daksh' in p.read_text() for p in html)
+external=sum(len(gzip.compress(p.read_bytes())) for p in files if p.suffix=='.js')
+inline=max(sum(len(gzip.compress(s.encode())) for s in re.findall(r'<script[^>]*>(.*?)</script>',p.read_text(),re.S) if s.strip()) for p in html)
+assert external+inline<75*1024
+print(f'PASS build audit: {len(html)} noindex pages, {external+inline:,} bytes gzip JS ceiling; no draft JSON, archive or source maps')

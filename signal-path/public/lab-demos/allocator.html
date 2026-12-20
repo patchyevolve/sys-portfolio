@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en" data-signal-demo="allocator">
+<head><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"><style>html{color-scheme:dark}body{margin:0!important;min-height:100vh;box-sizing:border-box}button,input,textarea{max-width:100%;box-sizing:border-box}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #a3ffcc;outline-offset:2px}@media(max-width:540px){body{padding:9px!important}}</style>
+    <style>
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            font-family: 'Courier New', monospace;
+            color: #00ff00;
+            box-sizing: border-box;
+        }
+        .allocator-demo {
+            background: #000;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            border: 2px solid #00ff00;
+            width: 500px;
+        }
+        .terminal-header {
+            color: #00ff00;
+            margin-bottom: 20px;
+            font-size: 18px;
+            text-align: center;
+        }
+        .memory-block {
+            display: inline-block;
+            width: 40px;
+            height: 20px;
+            margin: 2px;
+            border: 1px solid #333;
+            text-align: center;
+            font-size: 10px;
+            line-height: 20px;
+        }
+        .allocated { background: #ff4444; }
+        .free { background: #444444; }
+        .header { background: #00ff00; color: #000; }
+        .controls {
+            margin-top: 20px;
+            text-align: center;
+        }
+        button {
+            background: #333;
+            color: #00ff00;
+            border: 1px solid #00ff00;
+            padding: 8px 16px;
+            margin: 5px;
+            cursor: pointer;
+            font-family: monospace;
+        }
+        button:hover {
+            background: #00ff00;
+            color: #000;
+        }
+        .stats {
+            margin-top: 15px;
+            font-size: 12px;
+        }
+        @media (max-width: 768px) {
+            body {
+                display: block !important;
+
+                height: auto !important;
+                min-height: auto !important;
+
+                align-items: unset !important;
+                justify-content: unset !important;
+
+                padding: 12px;
+
+                overflow-y: auto;   
+                -webkit-overflow-scrolling: touch;
+            }
+
+            .allocator-demo {
+                width: 100%;
+                max-width: 500px;
+                box-sizing: border-box;
+            }
+        }
+
+
+    </style>
+<style>@media(max-width:460px){html,body{height:auto!important}.crypto-demo,.allocator-demo,.demo-container{max-width:100%;width:100%;box-sizing:border-box}.buttons{flex-wrap:wrap}.output{overflow-wrap:anywhere}}</style>
+<style id="signal-lab-theme">
+/* Build input for the inline Lab skin. The iframe keeps its opaque sandbox. */
+html[data-signal-demo] {
+  color-scheme: only dark;
+  --screen:#171a18;
+  --surface:#202521;
+  --well:#141916;
+  --stroke:#44554b;
+  --fg:#eeeae0;
+  --accent:#b5e2c6;
+  --muted:#b5c1b7;
+  --amber:#e5be89;
+  --rust:#e2a5a0;
+  --mono:ui-monospace,'DejaVu Sans Mono',monospace;
+  --sans:Inter,ui-sans-serif,system-ui,sans-serif;
+  --vm-primary:var(--accent);--vm-secondary:#b7ced8;--vm-accent:var(--amber);
+  --vm-bg:var(--screen);--vm-card:var(--surface);--vm-border:var(--stroke);
+  --vm-text:var(--fg);--vm-text-muted:var(--muted);
+  --srv-bg:var(--screen);--srv-panel:var(--surface);--srv-accent:var(--accent);
+  --srv-secondary:#b7ced8;--srv-text:var(--fg);--srv-border:var(--stroke);
+  --lisp-bg:var(--screen);--lisp-fg:var(--fg);--lisp-accent:var(--accent);
+  --lisp-border:var(--stroke);--lisp-success:var(--accent);--lisp-warning:var(--amber);
+  --lisp-error:var(--rust);
+  background:var(--screen);
+}
+html[data-signal-demo] body {
+  margin:0;min-height:100vh;height:auto!important;max-width:100%;overflow:auto;
+  color:var(--fg);font: .9rem/1.5 var(--sans);
+  padding:clamp(14px,4vw,32px)!important;
+  background:radial-gradient(ellipse at 20% 2%,#26352a66 0%,transparent 55%),var(--screen)!important;
+}
+body *,body *::before,body *::after{box-sizing:border-box}
+html[data-signal-demo] :is(.allocator-demo,.crypto-demo,.rtos-demo) {
+  margin:auto;padding:0;background:none;box-shadow:none;border:0;
+  color:var(--fg);width:min(100%,790px);max-width:100%;
+}
+.lab-demo-heading{padding-bottom:15px;margin-bottom:18px;border-bottom:1px solid var(--stroke)}
+.lab-demo-heading p{margin:0;color:var(--accent);font:650 .72rem/1.4 var(--mono);letter-spacing:.12em;text-transform:uppercase}
+.lab-demo-heading h1{font:650 clamp(1.26rem,4vw,1.9rem)/1.07 var(--sans);letter-spacing:-.035em;margin:.22em 0 .3em}
+.lab-demo-heading span{color:var(--muted);font-size:.83rem}
+html[data-signal-demo] button {
+  min-height:41px;margin:0;padding:7px 12px;border:1px solid #62786a;border-radius:6px;
+  background:#29372e;color:#eaf3e9;box-shadow:none;font:650 .78rem/1.2 var(--mono);
+}
+html[data-signal-demo] button:hover:not(:disabled){background:var(--accent);border-color:var(--accent);color:#17221a;box-shadow:none}
+html[data-signal-demo] button:disabled{opacity:.5}
+html[data-signal-demo] :is(button,input,textarea):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+body :is(.controls,.buttons){display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:7px;margin:14px 0}
+.lab-legend{display:flex;flex-wrap:wrap;gap:7px 14px;margin:0 0 10px;color:var(--muted);font:.75rem/1.5 var(--mono)}
+.lab-legend span{display:inline-flex;align-items:center;gap:5px}
+.lab-legend b{font:700 .69rem/1.1 var(--mono);border:1px solid var(--stroke);padding:3px 4px;border-radius:3px;color:var(--fg)}
+.lab-legend span:nth-child(2) b{background:#30483a;color:#d8f4e0}
+.lab-legend span:nth-child(3) b{background:#5d4934;color:#ffe3bb}
+.allocator-demo .memory-grid{
+  display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:4px;padding:11px;margin:0;
+  background:var(--well);border:1px solid var(--stroke);border-radius:8px;
+}
+.allocator-demo .memory-block{
+  display:grid;place-items:center;min-width:0;width:auto;height:clamp(16px,3.5vw,26px);margin:0;
+  border:1px solid #3c4940;border-radius:2px;font:650 .67rem/1 var(--mono);color:#aebdb3;
+}
+.allocator-demo .memory-block.free{background:#242c26}
+.allocator-demo .memory-block.allocated{background:#304e3c;color:#e0f5e7;border-color:#6b997d}
+.allocator-demo .memory-block.header{background:#594631;color:#ffe4b9;border-color:#a88963}
+.allocator-demo #stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;color:var(--fg);margin-top:12px}
+.allocator-demo #stats div{border:1px solid var(--stroke);background:var(--surface);padding:8px;border-radius:6px;min-width:0;font:500 .73rem/1.45 var(--mono)}
+.allocator-demo #stats span{color:var(--accent);font-weight:800}
+.crypto-demo :is(input,textarea,.output,.algorithm-info){background:var(--well);color:var(--fg);border:1px solid var(--stroke);border-radius:6px}
+.crypto-demo :is(label,.algorithm-info){color:var(--muted);font-size:.8rem}
+.crypto-demo .output{white-space:pre-wrap;overflow-wrap:anywhere;min-height:56px;font:.87rem/1.5 var(--mono)}
+.rtos-demo .tick-counter{color:var(--accent);text-align:left;background:var(--well);border:1px solid var(--stroke);border-radius:6px;padding:8px 12px}
+.rtos-demo .task-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:7px;margin-block:12px}
+.rtos-demo :is(.task,.scheduler-info,.timeline){background:var(--well);color:var(--fg);border:1px solid var(--stroke);box-shadow:none;border-radius:6px}
+.rtos-demo .task.running{border-color:#78a88d}.rtos-demo .task.ready{border-color:#82725a}.rtos-demo .task.blocked{border-color:#8d6260}
+.rtos-demo .task-name{color:var(--fg)}.rtos-demo :is(.task-priority,.cpu-usage){color:var(--muted)}
+.rtos-demo .state-running{background:#304d3b;color:#d8f4e0}.rtos-demo .state-ready{background:#554631;color:#ffe5b8}.rtos-demo .state-blocked{background:#513638;color:#ffd6d4}
+.rtos-demo .timeline-bar{filter:saturate(.45)}
+[data-signal-demo=stack-vm] :is(.vm-header,.vm-layout){width:100%;max-width:920px;margin-inline:auto}
+[data-signal-demo=stack-vm] .vm-layout{gap:10px}
+[data-signal-demo=stack-vm] :is(.panel,.reg-box){background:var(--surface);border-color:var(--stroke);box-shadow:none}
+[data-signal-demo=stack-vm] :is(.code-view,.stack-view,.console){background:var(--well);color:var(--fg);border-color:var(--stroke)}
+[data-signal-demo=stack-vm] .instruction-line.active{background:#365040;color:var(--fg);box-shadow:none}
+[data-signal-demo=lisp] .terminal-header{background:none;border-color:var(--stroke);color:var(--accent);box-shadow:none}
+[data-signal-demo=lisp] :is(.terminal-body,.history-sidebar){background:var(--well);border-color:var(--stroke);box-shadow:none}
+[data-signal-demo=lisp] .input-field{color:var(--fg);font-family:var(--mono)}
+[data-signal-demo=lisp] .layout{min-height:300px}
+[data-signal-demo=c-web] body{max-width:910px;margin-inline:auto;gap:11px}
+[data-signal-demo=c-web] :is(.monitor-pane,.log-pane){background:var(--well);color:var(--muted);border-color:var(--stroke)}
+[data-signal-demo=c-web] .monitor-pane{min-height:155px;background:linear-gradient(180deg,transparent,#20312654),var(--well)}
+[data-signal-demo=c-web] .icon-box{width:56px;height:56px;border-width:1px;border-radius:9px;background:#26342a;color:var(--accent);font:700 .85rem var(--mono);box-shadow:none}
+[data-signal-demo=c-web] .packet{box-shadow:none;background:var(--accent);border-radius:3px}
+[data-signal-demo=c-web] .log-stat{color:var(--accent)}
+@media(max-width:550px){
+  html[data-signal-demo] body{padding:12px!important}
+  .allocator-demo .memory-grid{grid-template-columns:repeat(16,minmax(0,1fr));padding:6px;gap:2px}
+  .allocator-demo .memory-block{font-size:.55rem}
+  .allocator-demo #stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .lab-legend{gap:5px 10px}
+}
+@media(prefers-reduced-motion:reduce){html[data-signal-demo] button{transition:none}}
+</style>
+</head>
+<body>
+    <div class="allocator-demo">
+        <header class="lab-demo-heading">
+            <p>MEMORY / 1 KIB HEAP</p><h1>Memory allocator</h1>
+            <span>Each cell holds 8 bytes. Allocate a block and watch where its header and payload land.</span>
+        </header>
+        <div class="lab-legend" aria-label="Heap map legend"><span><b>F</b> Free</span><span><b>A</b> Allocated</span><span><b>H</b> Header</span></div>
+        <div class="memory-grid" id="memoryGrid"></div>
+        <div class="controls">
+            <button onclick="allocateBlock(32)">malloc(32)</button>
+            <button onclick="allocateBlock(64)">malloc(64)</button>
+            <button onclick="allocateBlock(128)">malloc(128)</button>
+            <button onclick="freeRandomBlock()">free()</button>
+            <button onclick="resetHeap()">Reset</button>
+        </div>
+        <div class="stats" id="stats">
+            <div>Total Heap: 1024 bytes</div>
+            <div>Allocated: <span id="allocated">0</span> bytes</div>
+            <div>Free: <span id="free">1024</span> bytes</div>
+            <div>Fragmentation: <span id="fragmentation">0</span>%</div>
+        </div>
+    </div>
+    
+    <script>
+        const HEAP_SIZE = 1024;
+        const BLOCK_SIZE = 8;
+        const TOTAL_BLOCKS = HEAP_SIZE / BLOCK_SIZE;
+        
+        let heap = new Array(TOTAL_BLOCKS).fill(0); // 0 = free, 1 = allocated, 2 = header
+        let allocatedBlocks = [];
+        
+        function renderHeap() {
+            const grid = document.getElementById('memoryGrid');
+            grid.innerHTML = '';
+            
+            for (let i = 0; i < TOTAL_BLOCKS; i++) {
+                const block = document.createElement('div');
+                block.className = 'memory-block';
+                
+                if (heap[i] === 0) {
+                    block.classList.add('free');
+                    block.textContent = 'F';
+                } else if (heap[i] === 1) {
+                    block.classList.add('allocated');
+                    block.textContent = 'A';
+                } else if (heap[i] === 2) {
+                    block.classList.add('header');
+                    block.textContent = 'H';
+                }
+                
+                grid.appendChild(block);
+            }
+            
+            updateStats();
+        }
+        
+        function allocateBlock(size) {
+            const blocksNeeded = Math.ceil(size / BLOCK_SIZE) + 1; // +1 for header
+            
+            // Find free space
+            for (let i = 0; i <= TOTAL_BLOCKS - blocksNeeded; i++) {
+                let canAllocate = true;
+                for (let j = 0; j < blocksNeeded; j++) {
+                    if (heap[i + j] !== 0) {
+                        canAllocate = false;
+                        break;
+                    }
+                }
+                
+                if (canAllocate) {
+                    heap[i] = 2; // header
+                    for (let j = 1; j < blocksNeeded; j++) {
+                        heap[i + j] = 1; // allocated
+                    }
+                    allocatedBlocks.push({start: i, size: blocksNeeded});
+                    renderHeap();
+                    return;
+                }
+            }
+            
+            alert('Out of memory!');
+        }
+        
+        function freeRandomBlock() {
+            if (allocatedBlocks.length === 0) return;
+            
+            const randomIndex = Math.floor(Math.random() * allocatedBlocks.length);
+            const block = allocatedBlocks[randomIndex];
+            
+            for (let i = 0; i < block.size; i++) {
+                heap[block.start + i] = 0;
+            }
+            
+            allocatedBlocks.splice(randomIndex, 1);
+            renderHeap();
+        }
+        
+        function resetHeap() {
+            heap.fill(0);
+            allocatedBlocks = [];
+            renderHeap();
+        }
+        
+        function updateStats() {
+            const allocated = heap.filter(b => b === 1 || b === 2).length * BLOCK_SIZE;
+            const free = HEAP_SIZE - allocated;
+            
+            // Calculate fragmentation
+            let freeBlocks = 0;
+            let inFreeBlock = false;
+            for (let i = 0; i < TOTAL_BLOCKS; i++) {
+                if (heap[i] === 0 && !inFreeBlock) {
+                    freeBlocks++;
+                    inFreeBlock = true;
+                } else if (heap[i] !== 0) {
+                    inFreeBlock = false;
+                }
+            }
+            
+            const fragmentation = freeBlocks > 1 ? Math.round((freeBlocks - 1) / freeBlocks * 100) : 0;
+            
+            document.getElementById('allocated').textContent = allocated;
+            document.getElementById('free').textContent = free;
+            document.getElementById('fragmentation').textContent = fragmentation;
+        }
+        
+        // Initialize
+        renderHeap();
+    </script>
+</body>
+</html>

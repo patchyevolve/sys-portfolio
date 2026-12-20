@@ -1,0 +1,22 @@
+{
+  "name": "signal-path-portfolio",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "astro build",
+    "dev": "astro dev",
+    "preview": "astro preview",
+    "prebuild": "node scripts/inline-lab-theme.mjs && node scripts/check-content.mjs",
+    "release": "astro check && npm run build && node scripts/finalize-release.mjs && node scripts/check-release.mjs"
+  },
+  "dependencies": {
+    "astro": "7.5.2"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "typescript": "6.0.3"
+  },
+  "engines": {
+    "node": "24.x"
+  }
+}
