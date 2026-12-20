@@ -1,0 +1,70 @@
+---
+const { slug, step } = Astro.props as {slug:string;step:number};
+const ascii=({
+ forge:[['client','200 OK','plugin active'],['supv.','•••','plugin restart'],['new req.','200 OK','plugin active']],
+ opertur:[['USER','SAVE','disk'],['UEFI','BOOT','disk'],['USER','READ','disk']],
+ 'cpp-shell':[['cat','PIPE','grep'],['stdout','READY','stdin'],['grep','WRITE','result.txt']],
+ 'ztxdx':[['member','ALLOW','document'],['other role','DENY','no bytes']],
+ 'd-code-r':[['sensor','—','dashboard'],['sensor','ALERT','dashboard'],['analyst','REVIEW','event']],
+ 'network-fundamentals-lab':[['lab.test','?','resolver'],['lab.test','OK','local address']],
+ sprintbridge:[['resume','SUGGEST','skill'],['quote','MATCH','skill kept'],['quote','MISS','skill dropped']],
+ hotnet:[['record A','SUBMIT','record B'],['record A','#42','record B'],['reviewer','#42','sources']],
+ 'forge-core':[['test','−1','expected 5'],['patch','− → +','calculator'],['test','5','expected 5']],
+} as Record<string,string[][]>)[slug]?.[step] ?? [];
+const traceDenied = ['ztxdx','sprintbridge','forge-core','network-fundamentals-lab'].includes(slug) && (slug==='ztxdx' ? step===1 : slug==='sprintbridge' ? step===2 : step===0);
+const orbitColors=['#a6e8c0','#f7d096'];
+---
+<div class="example-art" aria-hidden="true">
+ <svg viewBox="0 0 500 122">
+  {slug==='snake-6502' ? <>
+    <path d="M165 20H335V105H165Z" class="frame"/>
+    {Array.from({length:12},(_,n)=><path d={'M '+(169+n*14)+' 20v85'} class="grid"/>)}
+    {Array.from({length:7},(_,n)=><path d={'M 165 '+(20+n*14)+'h170'} class="grid"/>)}
+    {[[183,76],[197,76],[211,76],[225,76],[225,62],[239,62],...(step>0?[[253,62]]:[]),...(step>1?[[267,62]]:[])].map(([x,y],i)=><rect x={x} y={y} width="12" height="12" rx="1" class:list={['body',i>4&&'next']}/>)}
+    <rect x={step===2?295:253} y={step===2?34:62} width="12" height="12" rx="2" class="pellet" opacity={step===1?0:1}/>
+  </> : slug==='simsus' ? <>
+    <ellipse cx="250" cy="61" rx="121" ry="39" class="orbit"/>
+    <ellipse cx="250" cy="61" rx="67" ry="25" class="orbit"/>
+    {step>0&&<path d={step===1?"M129 61Q128 25 242 22M317 63Q309 86 256 85":"M129 61a121 39 0 1 1 242 0M317 63a67 25 0 1 1 -134 0"} stroke="#75c4a7" stroke-width="2" fill="none"/>}
+    <circle cx={step===0?129:step===1?242:371} cy={step===1?22:61} r="5" fill={orbitColors[0]}/>
+    <circle cx={step===0?317:step===1?256:183} cy={step===1?85:61} r="7" fill={orbitColors[1]}/>
+    <path d="M244 61h12m-6-6v12" stroke="#ccdbd2" opacity=".5"/>
+  </> : slug==='livevolley' ? <>
+    <path d="M70 62 H430" class="grid"/>
+    {Array.from({length:21},(_,n)=><circle cx={78+n*17} cy={61+Math.sin(n*.79+step*1.7)*(step===1?30:step===2?7:3)} r={step===1?3+(n%3):2} fill={step===1?(n%3===0?'#eed196':'#a6e8c0'):'#93bbac'} class:list={[step===1&&'audio-point']} style={'--wait:'+(n*19)+'ms'}/>)}
+    <text x="250" y="112" text-anchor="middle" class="label">{step===1?'MUSIC MODE':'SYSTEM MODE'}</text>
+  </> : <>
+    <rect x="19" y="35" width="109" height="51" rx="5" class="frame"/>
+    <rect x="372" y="35" width="109" height="51" rx="5" class="frame"/>
+    <path d="M128 61H372m-8-5 8 5-8 5" class:list={['trace',traceDenied&&'blocked']}/>
+    <circle cx="129" cy="61" r="4" class:list={['pulse',traceDenied&&'blocked']} />
+    <rect x="181" y="42" width="138" height="37" rx="4" class="readout-box"/>
+    <text x="73" y="67" text-anchor="middle" class="label">{ascii[0]}</text>
+    <text x="250" y="67" text-anchor="middle" class:list={['core',traceDenied&&'blocked']}>{ascii[1]}</text>
+    <text x="426" y="67" text-anchor="middle" class="label">{ascii[2]}</text>
+  </>}
+ </svg>
+</div>
+<style>
+.example-art{margin:.7rem 0;max-width:44rem;background:radial-gradient(#3b5145 .6px,transparent .8px) 0 0 / 13px 13px,#1b2d24;border:1px solid #506658;border-radius:6px;}
+.example-art svg{display:block;width:100%;min-height:82px;overflow:visible;}
+.frame,.readout-box{stroke:#6f9482;stroke-width:1.2;fill:#253d31;}
+.readout-box{fill:#283e32;stroke:#a5c7ae;}
+.trace{stroke:#9ccbad;stroke-width:2;fill:none;}
+.trace.blocked{stroke:#f7c995;stroke-dasharray:5 4;}
+.label,.core{font:14px var(--mono,monospace);fill:#dcf3e3;}
+.core{font-size:17px;font-weight:700;fill:#bcf4d1;}
+.core.blocked{fill:#f9d6a1;}
+.pulse{fill:#c3fbd0;animation:walkthrough-travel .7s .07s ease-out forwards;}
+.pulse.blocked{fill:#f9d6a1;animation:walkthrough-half .52s .07s ease-out forwards;}
+.grid{stroke:#7c9a89;stroke-width:.7;opacity:.45;fill:none;}
+.body{fill:#8ac398;}
+.body.next{fill:#b6eac1;}
+.pellet{fill:#ffcc91;}
+.orbit{stroke:#769b89;stroke-dasharray:3 4;fill:none;}
+.audio-point{transform-box:fill-box;transform-origin:center;animation:art-audio .48s var(--wait) ease both;}
+@keyframes walkthrough-travel{to{transform:translateX(237px);}}
+@keyframes walkthrough-half{to{transform:translateX(49px);}}
+@keyframes art-audio{from{transform:scale(.4);opacity:.4;}to{transform:scale(1);opacity:1;}}
+@media(prefers-reduced-motion:reduce){.pulse,.pulse.blocked,.audio-point{animation:none;}}
+</style>

@@ -1,0 +1,108 @@
+---
+import { projects } from '../content/projects';
+import SkillFractures from './SkillFractures.astro';
+const skills = [
+  {name:'Rust',icon:'rust',about:'Runtime supervision, plugin lifecycles and native systems code.',refs:['forge','livevolley']},
+  {name:'C++',icon:'cplusplus',about:'Native execution, command parsing and numerical simulation.',refs:['cpp-shell','simsus']},
+  {name:'C',icon:'c',about:'Kernel initialization, devices, memory and native services.',refs:['opertur']},
+  {name:'Assembly',icon:'cpu',about:'Direct memory access, a mapped display and a compact game loop.',refs:['snake-6502','opertur']},
+  {name:'Linux',icon:'linux',about:'Host services, sensor deployment and desktop integration.',refs:['d-code-r','livevolley']},
+  {name:'Networks',icon:'network',about:'Packet handling, network fundamentals and protocol-facing services.',refs:['network-fundamentals-lab','opertur','d-code-r']},
+  {name:'Python',icon:'python',about:'Service logic, data preparation and structured tool execution.',refs:['d-code-r','sprintbridge','forge-core']},
+  {name:'API design',icon:'braces',about:'Request boundaries and resource access in backend services.',refs:['forge','ztxdx','sprintbridge']},
+];
+const refs = (s:typeof skills[number])=>s.refs.map(slug=>projects.find(p=>p.slug===slug)).filter(x=>x!==undefined);
+const positions=[[20,20],[51,17],[83,26],[31,50],[69,50],[15,80],[49,83],[82,79]];
+const use:Record<string,string> = {
+  forge:'Plugin runtime and supervision',
+  livevolley:'Desktop integration and audio sampling',
+  'cpp-shell':'Command parsing and pipelines',
+  simsus:'Gravity solver and simulation loop',
+  opertur:'Kernel, devices and networking',
+  'snake-6502':'Memory-mapped game loop',
+  'd-code-r':'Sensor daemon and alert service',
+  'network-fundamentals-lab':'Protocol experiments',
+  sprintbridge:'Document pipeline and fit scoring',
+  'forge-core':'Planner and tool execution',
+  ztxdx:'Gateway and resource access',
+};
+---
+<section id="skills" class="skills wrap" aria-labelledby="skills-title">
+  <p class="eyebrow">THE TOOLKIT</p>
+  <h2 id="skills-title">Skills</h2>
+  <p class="lede">Explore the tools behind the projects.</p>
+  <div class="skill-console" data-skill-console>
+    <div class="skill-field" aria-label="Choose a skill">
+      <SkillFractures />
+      {skills.map((s,i)=><a class="skill-token" href={'#skill-detail-'+i} data-skill={i} aria-controls={'skill-detail-'+i} style={`--sx:${positions[i][0]}%;--sy:${positions[i][1]}%;--phase:${i * -1.73}s;--speed:${6.4+(i%4)*1.1}s;--drift:${i%2?-9:12}px`}>
+        <span class="skill-mark"><span class="skill-icon" aria-hidden="true" style={`--skill-icon:url(/skill-icons/${s.icon}.svg)`}></span></span><span class="skill-label">{s.name}</span>
+      </a>)}
+    </div>
+    <div class="skill-side" aria-label="Skill evidence">
+      {skills.map((s,i)=><article class="skill-detail" id={'skill-detail-'+i}>
+        <div class="skill-detail-title"><span class="skill-mark"><span class="skill-icon" aria-hidden="true" style={`--skill-icon:url(/skill-icons/${s.icon}.svg)`}></span></span><h3>{s.name}</h3></div>
+        <p class="skill-description">{s.about}</p>
+        <p class="eyebrow skill-used">USED IN</p>
+        <ul>{refs(s).map(p=><li><a href={'/work/'+p.slug+'/'}><strong>{p.title}</strong><span>{use[p.slug]}</span></a></li>)}</ul>
+      </article>)}
+    </div>
+  </div>
+</section>
+<script>
+  for(const root of document.querySelectorAll<HTMLElement>('[data-skill-console]')){
+    const links=[...root.querySelectorAll<HTMLAnchorElement>('[data-skill]')];
+    const panels=[...root.querySelectorAll<HTMLElement>('.skill-detail')];
+    const select=(i:number)=>{
+      panels.forEach((panel,ix)=>{panel.hidden=ix!==i;});
+      links.forEach((link,ix)=>ix===i?link.setAttribute('aria-current','true'):link.removeAttribute('aria-current'));
+    };
+    links.forEach((link,i)=>{
+      link.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')select(i);});
+      link.addEventListener('focus',()=>select(i));
+      link.addEventListener('click',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;e.preventDefault();select(i);});
+    });
+    select(0);
+  }
+</script>
+<style>
+.skills{padding:clamp(64px,9vw,125px) 0;scroll-margin-top:78px}
+.skills h2{margin:.12em 0;font-size:clamp(3rem,7.6vw,6.4rem)}
+.skills .lede{margin-bottom:clamp(1.4rem,3vw,2.5rem)}
+.skill-console{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(15rem,1fr);gap:clamp(16px,4vw,52px);align-items:start}
+.skill-field{position:relative;min-height:clamp(335px,39vw,436px);isolation:isolate}
+.skill-token{position:absolute;left:var(--sx);top:var(--sy);translate:-50% -50%;min-width:68px;display:grid;justify-items:center;gap:.42rem;padding:4px;color:#e5ebe4;text-decoration:none;white-space:nowrap}
+.skill-mark{display:grid;place-items:center;width:56px;height:56px;color:#c8e1cf;border:1px solid #a5c2af73;border-radius:17px;background:#161d19b5;backdrop-filter:blur(10px);box-shadow:0 5px 16px #0004;transition:border-color .2s,background-color .2s,color .2s}
+.skill-icon{display:block;width:32px;height:32px;background:currentColor;mask:var(--skill-icon) center / contain no-repeat}
+.skill-label{font:650 .9rem/1.2 system-ui,sans-serif;text-shadow:0 1px 6px #000,0 1px 14px #000}
+.skill-token[aria-current=true]{color:#effaf0;z-index:2}
+.skill-token[aria-current=true] .skill-mark{color:#101d15;background:#c1e8cd;border-color:#d9f4e0}
+.skill-token:focus-visible{outline:2px solid #e2f4e6;outline-offset:4px;border-radius:20px}
+.skill-side{color:#e7ede7}
+.skill-detail{border-radius:17px;padding:clamp(19px,3vw,32px);border:1px solid #a3b6a353;background:#141b18a3;backdrop-filter:blur(16px);box-shadow:0 14px 48px #0003}
+.skill-detail-title{display:flex;gap:.8rem;align-items:center}
+.skill-detail-title .skill-mark{width:39px;height:39px;border-radius:11px;flex:none;box-shadow:none}
+.skill-detail-title .skill-icon{width:23px;height:23px}
+.skill-detail h3{font-size:clamp(1.55rem,3vw,2.4rem);margin:0;line-height:1.1}
+.skill-description{color:#d2ded5;line-height:1.55;margin:.85rem 0 1.2rem}
+.skill-used{margin:0 0 .5rem;font-size:.76rem}
+.skill-detail ul{padding:0;margin:0;list-style:none}
+.skill-detail li{border-top:1px solid #aebeb43b}
+.skill-detail li a{display:grid;gap:.23rem;min-height:52px;align-content:center;padding:.66rem 0;text-decoration:none}
+.skill-detail li strong{color:#d3efda}
+.skill-detail li a:is(:hover,:focus-visible) strong{text-decoration:underline;text-underline-offset:.2em}
+.skill-detail li span{color:#c0cec4;font-size:.875rem}
+@media(prefers-reduced-motion:no-preference){
+  .skill-token{animation:drift var(--speed) ease-in-out var(--phase) infinite alternate}
+  .skill-token:is(:hover,:focus){animation-play-state:paused}
+  @keyframes drift{from{transform:translate(-4px,-8px) rotate(-1.2deg)}to{transform:translate(var(--drift),9px) rotate(1.6deg)}}
+
+}
+@media(max-width:760px){
+  .skill-console{grid-template-columns:minmax(0,1fr)}
+  .skill-field{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.95rem .15rem;min-height:0;padding:.65rem 0 1.1rem}
+  .skill-token{position:relative;left:auto;top:auto;translate:none;min-width:0;padding:4px 0;white-space:normal;text-align:center;animation:none}
+  .skill-mark{width:48px;height:48px;border-radius:14px}
+  .skill-icon{width:27px;height:27px}
+  .skill-label{font-size:.82rem}
+}
+</style>

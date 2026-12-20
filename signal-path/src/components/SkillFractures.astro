@@ -1,0 +1,102 @@
+---
+type Point = [number, number];
+type Arm = {start:number; end:number; depth:number; points:Point[]};
+const arms:Arm[] = [
+  {start:0,end:.76,depth:10,points:[[310,206],[269,176],[227,180],[198,147],[154,139],[128,105],[77,92],[37,57],[-15,67]]},
+  {start:.06,end:.89,depth:9,points:[[310,206],[350,232],[368,273],[412,284],[439,323],[486,332],[518,378],[562,389],[619,426]]},
+  {start:.13,end:.83,depth:7,points:[[310,206],[326,169],[365,154],[389,113],[419,108],[455,62],[502,47],[520,17],[574,-10]]},
+  {start:.19,end:.85,depth:7,points:[[310,206],[277,234],[250,231],[227,270],[184,281],[164,324],[111,344],[98,386],[39,413],[-10,410]]},
+  {start:.36,end:.91,depth:4,points:[[198,147],[203,109],[230,93],[226,57],[255,23],[257,-10]]},
+  {start:.43,end:.96,depth:4,points:[[368,273],[340,306],[350,349],[315,387],[310,432]]},
+  {start:.5,end:.96,depth:4,points:[[412,284],[454,256],[487,264],[526,236],[568,242],[620,205]]},
+  {start:.45,end:.94,depth:3,points:[[184,281],[144,250],[97,262],[73,231],[42,230],[-9,200]]},
+];
+const angle=(a:Point,b:Point)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
+const glyphs='01#%/+=<>:AZR7';
+const jitter=(n:number)=>{const a=Math.sin(n*127.1+9.32)*43758.5453;return a-Math.floor(a);};
+const fields=arms.map((arm,index)=>{
+  const segments=arm.points.slice(1).map((b,i)=>({a:arm.points[i],b,len:angle(arm.points[i],b)}));
+  const total=segments.reduce((sum,s)=>sum+s.len,0);
+  let offset=0;
+  const tiles=segments.flatMap(({a,b,len},i)=>{
+    const origin=offset;offset+=len;
+    const count=Math.floor(len/(arm.depth>5?11:19));
+    return Array.from({length:count},(_,j)=>{
+      const k=1+index*171+i*19+j;
+      const t=(j+.5)/count;
+      const side=j%2?1:-1;
+      const spill=5+jitter(k+1200)*(arm.depth>5?23:12);
+      const x=Math.round((a[0]+(b[0]-a[0])*t-(b[1]-a[1])/len*side*spill)/7)*7;
+      const y=Math.round((a[1]+(b[1]-a[1])*t+(b[0]-a[0])/len*side*spill)/8)*8;
+      const when=arm.start+(arm.end-arm.start)*(origin+t*len)/total;
+      return {x,y,when,shift:side*(5+Math.floor(jitter(k+620)*8)),size:jitter(k+70)>.8?14:7,
+        char:glyphs[Math.floor(jitter(k+400)*glyphs.length)],lit:jitter(k+500)>.68};
+    });
+  });
+  return {...arm,d:'M'+arm.points.map(p=>p.join(' ')).join('L'),tiles};
+});
+---
+<svg class="skill-fracture" viewBox="0 0 620 420" preserveAspectRatio="xMidYMid slice" data-skill-fracture aria-hidden="true" focusable="false">
+  {fields.map(arm=><g data-arm data-from={arm.start} data-to={arm.end} style={`--depth:${arm.depth}px`}>
+    <path class="cavity-shadow" d={arm.d} pathLength="1"/>
+    <path class="cavity" d={arm.d} pathLength="1"/>
+    <path class="rim-far" d={arm.d} pathLength="1"/>
+    <path class="rim-lit" d={arm.d} pathLength="1"/>
+  </g>)}
+  {fields.flatMap(arm=>arm.tiles.map(tile=><g class:list={['fracture-chip',{'chip-ivory':tile.lit}]} data-chip={tile.when.toFixed(3)} data-shift={tile.shift}>
+    <rect class="chip-void" x={tile.x} y={tile.y} width={tile.size} height="8"/>
+    <g class="chip-shear" transform={`translate(${tile.shift} 0)`}>
+      <rect x={tile.x} y={tile.y} width={tile.size} height="8"/>
+      <text x={tile.x+tile.size/2} y={tile.y+6.5}>{tile.char}</text>
+    </g>
+  </g>))}
+</svg>
+<script>
+  const clamp=(n:number)=>Math.max(0,Math.min(n,1));
+  for(const layer of document.querySelectorAll<SVGSVGElement>('[data-skill-fracture]')){
+    const field=layer.parentElement;
+    if(!field)continue;
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+    const arms=[...layer.querySelectorAll<SVGGElement>('[data-arm]')].map(el=>({el,start:Number(el.dataset.from),end:Number(el.dataset.to)}));
+    const chips=[...layer.querySelectorAll<SVGGElement>('[data-chip]')].map(el=>({el,when:Number(el.dataset.chip),shift:Number(el.dataset.shift),shear:el.querySelector<SVGGElement>('.chip-shear')}));
+    let frame=0,last=-1;
+    const update=()=>{
+      frame=0;
+      const vh=document.documentElement.clientHeight;
+      const top=field.getBoundingClientRect().top;
+      const p=reduced.matches?1:Math.round(clamp((vh*.98-top)/(vh*.61))*240)/240;
+      if(p===last)return;
+      last=p;
+      layer.dataset.progress=String(p);
+      for(const {el,start,end} of arms){
+        const t=clamp((p-start)/(end-start));
+        el.style.opacity=String(clamp(t*12));
+        el.style.setProperty('--front',String(1-t));
+      }
+      for(const {el,when,shift,shear} of chips){
+        const t=clamp((p-when)/.12);
+        el.style.opacity=String(t);
+        if(t>0)shear?.setAttribute('transform',`translate(${(shift*t).toFixed(2)} 0)`);
+      }
+    };
+    const queue=()=>{if(!frame)frame=requestAnimationFrame(update);};
+    addEventListener('scroll',queue,{passive:true});
+    addEventListener('resize',queue,{passive:true});
+    reduced.addEventListener('change',queue);
+    update();
+  }
+</script>
+<style>
+.skill-fracture{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none;mask-image:radial-gradient(ellipse at 51% 50%,black 31%,#000b 54%,transparent 78%)}
+[data-arm] path{fill:none;stroke-linejoin:bevel;stroke-dasharray:1.01 1.03;stroke-dashoffset:var(--front,0)}
+.cavity-shadow{stroke:#080b09;stroke-width:calc(var(--depth) + 7px);opacity:.53;transform:translate(1px,3px)}
+.cavity{stroke:#090e0b;stroke-width:var(--depth)}
+.rim-far{stroke:#485c51;stroke-width:1.4;transform:translate(calc(var(--depth) * -.23),calc(var(--depth) * .27));opacity:.75}
+.rim-lit{stroke:#acc5b3;stroke-width:1.45;transform:translate(calc(var(--depth) * .29),calc(var(--depth) * -.26));opacity:.68}
+.fracture-chip .chip-void{fill:#0a100c;opacity:.94}
+.chip-shear rect{fill:#314139;opacity:.93}
+.chip-shear text{fill:#bdcfc1;font:700 6.5px monospace;text-anchor:middle}
+.chip-ivory .chip-shear rect{fill:#b7c2b4;opacity:.87}
+.chip-ivory .chip-shear text{fill:#202d24}
+@media(max-width:760px){.skill-fracture{opacity:.75;mask-image:radial-gradient(ellipse,#000 23%,transparent 86%)}}
+</style>

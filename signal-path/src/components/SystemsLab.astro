@@ -1,0 +1,101 @@
+---
+import {experiments, faces} from '../runtime/lab';
+const originals=import.meta.glob('../lab-original/**/*.txt',{query:'?raw',import:'default',eager:true}) as Record<string,string>;
+---
+<section id="lab" class="lab wrap" data-systems-lab aria-labelledby="lab-title">
+  <header>
+    <p class="eyebrow">SYSTEM EXPERIMENTS</p>
+    <h2 id="lab-title">Systems Lab</h2>
+    <p class="lab-lede">Run the original interactive experiments, then inspect the code behind the native projects.</p>
+  </header>
+
+  <div class="lab-index" role="group" aria-label="Choose an experiment">
+    {experiments.map((item,i)=><button type="button" data-experiment={i} aria-pressed={i===0?'true':'false'} aria-controls="lab-workbench">{item.title}</button>)}
+  </div>
+
+  <div id="lab-workbench" class="lab-workbench">
+    {experiments.map((item,i)=><header data-lab-heading={i} hidden={i!==0}>
+      <h3>{item.title}</h3><p>{item.summary}</p>
+    </header>)}
+    <div class="lab-stage">
+      <button class="lab-wing prev" type="button" data-face-prev aria-label="Previous view: Notes" aria-controls="lab-rotor">
+        <span aria-hidden="true">‹</span><small data-side-prev>Notes</small>
+      </button>
+      <div id="lab-rotor" class="lab-rotor" data-lab-rotor>
+        <div class="lab-face" data-face-pane="0">
+          <div class="lab-face-bar"><span>Live View</span><a data-demo-link href={experiments[0].url} target="_blank" rel="noopener">Open separately</a></div>
+          <iframe title={experiments[0].title+' interactive experiment'} sandbox="allow-scripts" data-lab-demo data-src={experiments[0].url} referrerpolicy="no-referrer" loading="lazy"></iframe>
+        </div>
+        <div class="lab-face" data-face-pane="1" hidden inert>
+          <div class="lab-face-bar"><span>Source</span><span>Original native files</span></div>
+          {experiments.map((item,i)=><div class="lab-file-group" data-lab-source={i} hidden={i!==0}>
+            <p>These are the original native source files. Live View runs a browser version, not the native build.</p>
+            {item.files.map((file,fi)=><details open={fi===0}><summary><code>{file}</code></summary><pre tabindex="0" aria-label={file}><code>{originals['../lab-original/'+file+'.txt']}</code></pre></details>)}
+          </div>)}
+        </div>
+        <div class="lab-face" data-face-pane="2" hidden inert>
+          <div class="lab-face-bar"><span>Notes</span><span>What to try</span></div>
+          {experiments.map((item,i)=><div class="lab-notes" data-lab-notes={i} hidden={i!==0}>
+            <h4>Try it</h4><p>{item.try}</p>
+            <h4>What the original code does</h4><p>{item.native}</p>
+            <h4>What the browser shows</h4><p>{item.boundary}</p>
+          </div>)}
+        </div>
+      </div>
+      <button class="lab-wing next" type="button" data-face-next aria-label="Next view: Source" aria-controls="lab-rotor">
+        <span aria-hidden="true">›</span><small data-side-next>Source</small>
+      </button>
+    </div>
+    <div class="lab-dots" role="group" aria-label="Choose cylinder face">
+      {faces.map((label,i)=><button type="button" data-face-dot={i} aria-pressed={i===0?'true':'false'} aria-controls="lab-rotor">{label}</button>)}
+    </div>
+    <span class="lab-sr" role="status" data-lab-announce></span>
+  </div>
+  <noscript>
+    <style is:inline>#lab .lab-index,#lab .lab-workbench{display:none!important}</style>
+    <ul>{experiments.map(item=><li><a href={item.url}>{item.title}</a> · {item.summary}</li>)}</ul>
+  </noscript>
+</section>
+<script>
+  import { mountLab } from '../runtime/lab';
+  document.querySelectorAll<HTMLElement>('[data-systems-lab]').forEach(mountLab);
+</script>
+<style>
+.lab{padding:clamp(54px,9vw,126px) 0;scroll-margin-top:74px}
+.lab h2{margin:.22em 0}
+.lab-lede{color:var(--muted);max-width:62ch;font-size:1.05rem;line-height:1.6}
+.lab [hidden]{display:none!important}
+.lab button{color:inherit;font:inherit;cursor:pointer}
+.lab-index,.lab-dots{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.lab-index{margin:28px 0 23px;padding:8px;background:rgb(43 54 50/.17);border:1px solid rgb(211 243 226/.22);border-radius:11px;backdrop-filter:blur(12px)}
+.lab-index button,.lab-dots button{min-height:44px;text-align:center;border-radius:6px;border:1px solid rgb(185 225 200/.18);padding:.45rem .85rem;background:rgb(13 23 20/.36);font-size:.86rem}
+.lab-index button:hover,.lab-dots button:hover,.lab-wing:hover{border-color:var(--accent)}
+.lab-index button[aria-pressed=true],.lab-dots button[aria-pressed=true]{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 54%,transparent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.lab-workbench{min-width:0}
+.lab-workbench header{margin:0 clamp(37px,8.5vw,120px) 14px}
+.lab-workbench h3{font-size:clamp(1.35rem,3vw,2.1rem);margin:0 0 .3rem;line-height:1.13}
+.lab-workbench p{margin:.2em 0 .8em;color:var(--muted);line-height:1.55}
+.lab-stage{--wing:clamp(38px,10vw,134px);display:grid;grid-template-columns:var(--wing) minmax(0,1fr) var(--wing);align-items:center;isolation:isolate;perspective:1400px;perspective-origin:center;min-width:0}
+.lab-rotor{display:grid;position:relative;z-index:1;transform-style:preserve-3d;min-width:0}
+.lab-face{grid-area:1/1;min-width:0;overflow:hidden;border:1px solid rgb(190 224 206/.31);border-radius:11px;background:rgb(17 24 22/.57);backdrop-filter:blur(13px) saturate(1.12);color:var(--fg);backface-visibility:hidden;min-height:390px}
+.lab-face-bar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.3rem 1rem;align-items:center;border-bottom:1px solid rgb(194 234 212/.2);padding:.7rem .96rem;font:600 .79rem/1.4 ui-monospace,monospace;letter-spacing:.035em}
+.lab-face-bar > :last-child{color:var(--muted)}
+.lab-face-bar a:hover{color:var(--accent)}
+.lab-wing{align-self:stretch;display:grid;align-content:center;justify-items:center;gap:8px;margin-block:34px;border:1px solid rgb(182 221 201/.32);background:linear-gradient(180deg,rgb(134 194 163/.23),rgb(15 25 21/.23));color:var(--fg);backdrop-filter:blur(9px);opacity:.8;transition:opacity .2s ease,border-color .2s ease}
+.lab-wing:hover,.lab-wing:focus-visible{opacity:1}
+.lab-wing.prev{transform-origin:right center;transform:rotateY(-34deg);border-radius:14px 0 0 14px}
+.lab-wing.next{transform-origin:left center;transform:rotateY(34deg);border-radius:0 14px 14px 0}
+.lab-wing span{font:400 clamp(1.7rem,4vw,2.65rem)/1 ui-monospace,monospace}
+.lab-wing small{font:500 .74rem/1.25 ui-monospace,monospace;color:var(--accent);overflow-wrap:anywhere}
+.lab iframe{border:0;width:100%;display:block;height:clamp(430px,68vh,660px);background:#121912}
+.lab-file-group,.lab-notes{padding:clamp(12px,3vw,24px)}
+.lab-file-group details{border-top:1px solid var(--line)}
+.lab-file-group summary{padding:.7rem .2rem;cursor:pointer;font-size:.84rem;color:var(--accent);overflow-wrap:anywhere}
+.lab-file-group pre{max-height:360px;overflow:auto;background:rgb(10 16 14/.68);border:1px solid var(--line);border-radius:8px;padding:14px;margin:0 0 .7rem;font:400 .82rem/1.58 ui-monospace,monospace;tab-size:4}
+.lab-notes h4{margin:1.1rem 0 .3rem}
+.lab-notes h4:first-child{margin-top:0}
+.lab-dots{justify-content:center;margin-top:13px}
+.lab-sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+@media(max-width:600px){.lab-index{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.lab-stage{--wing:32px}.lab-wing small{display:none}.lab-wing.prev{transform:rotateY(-18deg)}.lab-wing.next{transform:rotateY(18deg)}.lab-workbench header{margin-inline:4px}.lab-face-bar{padding-inline:.55rem}.lab-dots button{padding-inline:.65rem}}
+@media(prefers-reduced-motion:reduce){.lab-wing{transition:none}}
+</style>

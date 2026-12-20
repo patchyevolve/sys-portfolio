@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en" data-signal-demo="lisp">
+
+<head><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"><style>html{color-scheme:dark}body{margin:0!important;min-height:100vh;box-sizing:border-box}button,input,textarea{max-width:100%;box-sizing:border-box}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #a3ffcc;outline-offset:2px}@media(max-width:540px){body{padding:9px!important}}</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        :root {
+            --lisp-bg: #1a1b26;
+            --lisp-fg: #a9b1d6;
+            --lisp-accent: #7aa2f7;
+            --lisp-success: #9ece6a;
+            --lisp-error: #f7768e;
+            --lisp-warning: #e0af68;
+            --lisp-border: #414868;
+        }
+
+        body {
+            background: var(--lisp-bg);
+            color: var(--lisp-fg);
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            height: 100vh;
+            box-sizing: border-box;
+        }
+
+        .terminal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--lisp-border);
+            padding-bottom: 5px;
+            font-size: 0.8rem;
+            color: var(--lisp-accent);
+        }
+
+        .terminal-body {
+            flex: 1;
+            background: #16161e;
+            border: 1px solid var(--lisp-border);
+            border-radius: 4px;
+            padding: 20px;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .output-line {
+            margin-bottom: 8px;
+            white-space: pre-wrap;
+            animation: fadeIn 0.1s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        .prompt-line {
+            display: flex;
+            gap: 10px;
+        }
+
+        .prompt {
+            color: var(--lisp-accent);
+            font-weight: bold;
+        }
+
+        .input-field {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--lisp-success);
+            font-family: inherit;
+            font-size: inherit;
+            outline: none;
+        }
+
+        .history-sidebar {
+            width: 200px;
+            border-left: 1px solid var(--lisp-border);
+            padding-left: 15px;
+            font-size: 0.8rem;
+        }
+
+        .sidebar-title {
+            color: var(--lisp-warning);
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            font-size: 0.7rem;
+            letter-spacing: 1px;
+        }
+
+        .history-item {
+            padding: 5px;
+            border-bottom: 1px solid rgba(65, 72, 104, 0.3);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            cursor: pointer;
+        }
+
+        .history-item:hover {
+            color: var(--lisp-accent);
+        }
+
+        .layout {
+            display: flex;
+            flex: 1;
+            gap: 20px;
+        }
+
+        .cursor {
+            display: inline-block;
+            width: 8px;
+            height: 18px;
+            background: var(--lisp-accent);
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+
+            0%,
+            50% {
+                opacity: 1;
+            }
+
+            51%,
+            100% {
+                opacity: 0;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .history-sidebar {
+                display: none;
+            }
+        }
+    </style>
+<style>@media(max-width:460px){html,body{height:auto!important}.crypto-demo,.allocator-demo,.demo-container{max-width:100%;width:100%;box-sizing:border-box}.buttons{flex-wrap:wrap}.output{overflow-wrap:anywhere}}</style>
+<style id="signal-lab-theme">
+/* Build input for the inline Lab skin. The iframe keeps its opaque sandbox. */
+html[data-signal-demo] {
+  color-scheme: only dark;
+  --screen:#171a18;
+  --surface:#202521;
+  --well:#141916;
+  --stroke:#44554b;
+  --fg:#eeeae0;
+  --accent:#b5e2c6;
+  --muted:#b5c1b7;
+  --amber:#e5be89;
+  --rust:#e2a5a0;
+  --mono:ui-monospace,'DejaVu Sans Mono',monospace;
+  --sans:Inter,ui-sans-serif,system-ui,sans-serif;
+  --vm-primary:var(--accent);--vm-secondary:#b7ced8;--vm-accent:var(--amber);
+  --vm-bg:var(--screen);--vm-card:var(--surface);--vm-border:var(--stroke);
+  --vm-text:var(--fg);--vm-text-muted:var(--muted);
+  --srv-bg:var(--screen);--srv-panel:var(--surface);--srv-accent:var(--accent);
+  --srv-secondary:#b7ced8;--srv-text:var(--fg);--srv-border:var(--stroke);
+  --lisp-bg:var(--screen);--lisp-fg:var(--fg);--lisp-accent:var(--accent);
+  --lisp-border:var(--stroke);--lisp-success:var(--accent);--lisp-warning:var(--amber);
+  --lisp-error:var(--rust);
+  background:var(--screen);
+}
+html[data-signal-demo] body {
+  margin:0;min-height:100vh;height:auto!important;max-width:100%;overflow:auto;
+  color:var(--fg);font: .9rem/1.5 var(--sans);
+  padding:clamp(14px,4vw,32px)!important;
+  background:radial-gradient(ellipse at 20% 2%,#26352a66 0%,transparent 55%),var(--screen)!important;
+}
+body *,body *::before,body *::after{box-sizing:border-box}
+html[data-signal-demo] :is(.allocator-demo,.crypto-demo,.rtos-demo) {
+  margin:auto;padding:0;background:none;box-shadow:none;border:0;
+  color:var(--fg);width:min(100%,790px);max-width:100%;
+}
+.lab-demo-heading{padding-bottom:15px;margin-bottom:18px;border-bottom:1px solid var(--stroke)}
+.lab-demo-heading p{margin:0;color:var(--accent);font:650 .72rem/1.4 var(--mono);letter-spacing:.12em;text-transform:uppercase}
+.lab-demo-heading h1{font:650 clamp(1.26rem,4vw,1.9rem)/1.07 var(--sans);letter-spacing:-.035em;margin:.22em 0 .3em}
+.lab-demo-heading span{color:var(--muted);font-size:.83rem}
+html[data-signal-demo] button {
+  min-height:41px;margin:0;padding:7px 12px;border:1px solid #62786a;border-radius:6px;
+  background:#29372e;color:#eaf3e9;box-shadow:none;font:650 .78rem/1.2 var(--mono);
+}
+html[data-signal-demo] button:hover:not(:disabled){background:var(--accent);border-color:var(--accent);color:#17221a;box-shadow:none}
+html[data-signal-demo] button:disabled{opacity:.5}
+html[data-signal-demo] :is(button,input,textarea):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+body :is(.controls,.buttons){display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:7px;margin:14px 0}
+.lab-legend{display:flex;flex-wrap:wrap;gap:7px 14px;margin:0 0 10px;color:var(--muted);font:.75rem/1.5 var(--mono)}
+.lab-legend span{display:inline-flex;align-items:center;gap:5px}
+.lab-legend b{font:700 .69rem/1.1 var(--mono);border:1px solid var(--stroke);padding:3px 4px;border-radius:3px;color:var(--fg)}
+.lab-legend span:nth-child(2) b{background:#30483a;color:#d8f4e0}
+.lab-legend span:nth-child(3) b{background:#5d4934;color:#ffe3bb}
+.allocator-demo .memory-grid{
+  display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:4px;padding:11px;margin:0;
+  background:var(--well);border:1px solid var(--stroke);border-radius:8px;
+}
+.allocator-demo .memory-block{
+  display:grid;place-items:center;min-width:0;width:auto;height:clamp(16px,3.5vw,26px);margin:0;
+  border:1px solid #3c4940;border-radius:2px;font:650 .67rem/1 var(--mono);color:#aebdb3;
+}
+.allocator-demo .memory-block.free{background:#242c26}
+.allocator-demo .memory-block.allocated{background:#304e3c;color:#e0f5e7;border-color:#6b997d}
+.allocator-demo .memory-block.header{background:#594631;color:#ffe4b9;border-color:#a88963}
+.allocator-demo #stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;color:var(--fg);margin-top:12px}
+.allocator-demo #stats div{border:1px solid var(--stroke);background:var(--surface);padding:8px;border-radius:6px;min-width:0;font:500 .73rem/1.45 var(--mono)}
+.allocator-demo #stats span{color:var(--accent);font-weight:800}
+.crypto-demo :is(input,textarea,.output,.algorithm-info){background:var(--well);color:var(--fg);border:1px solid var(--stroke);border-radius:6px}
+.crypto-demo :is(label,.algorithm-info){color:var(--muted);font-size:.8rem}
+.crypto-demo .output{white-space:pre-wrap;overflow-wrap:anywhere;min-height:56px;font:.87rem/1.5 var(--mono)}
+.rtos-demo .tick-counter{color:var(--accent);text-align:left;background:var(--well);border:1px solid var(--stroke);border-radius:6px;padding:8px 12px}
+.rtos-demo .task-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:7px;margin-block:12px}
+.rtos-demo :is(.task,.scheduler-info,.timeline){background:var(--well);color:var(--fg);border:1px solid var(--stroke);box-shadow:none;border-radius:6px}
+.rtos-demo .task.running{border-color:#78a88d}.rtos-demo .task.ready{border-color:#82725a}.rtos-demo .task.blocked{border-color:#8d6260}
+.rtos-demo .task-name{color:var(--fg)}.rtos-demo :is(.task-priority,.cpu-usage){color:var(--muted)}
+.rtos-demo .state-running{background:#304d3b;color:#d8f4e0}.rtos-demo .state-ready{background:#554631;color:#ffe5b8}.rtos-demo .state-blocked{background:#513638;color:#ffd6d4}
+.rtos-demo .timeline-bar{filter:saturate(.45)}
+[data-signal-demo=stack-vm] :is(.vm-header,.vm-layout){width:100%;max-width:920px;margin-inline:auto}
+[data-signal-demo=stack-vm] .vm-layout{gap:10px}
+[data-signal-demo=stack-vm] :is(.panel,.reg-box){background:var(--surface);border-color:var(--stroke);box-shadow:none}
+[data-signal-demo=stack-vm] :is(.code-view,.stack-view,.console){background:var(--well);color:var(--fg);border-color:var(--stroke)}
+[data-signal-demo=stack-vm] .instruction-line.active{background:#365040;color:var(--fg);box-shadow:none}
+[data-signal-demo=lisp] .terminal-header{background:none;border-color:var(--stroke);color:var(--accent);box-shadow:none}
+[data-signal-demo=lisp] :is(.terminal-body,.history-sidebar){background:var(--well);border-color:var(--stroke);box-shadow:none}
+[data-signal-demo=lisp] .input-field{color:var(--fg);font-family:var(--mono)}
+[data-signal-demo=lisp] .layout{min-height:300px}
+[data-signal-demo=c-web] body{max-width:910px;margin-inline:auto;gap:11px}
+[data-signal-demo=c-web] :is(.monitor-pane,.log-pane){background:var(--well);color:var(--muted);border-color:var(--stroke)}
+[data-signal-demo=c-web] .monitor-pane{min-height:155px;background:linear-gradient(180deg,transparent,#20312654),var(--well)}
+[data-signal-demo=c-web] .icon-box{width:56px;height:56px;border-width:1px;border-radius:9px;background:#26342a;color:var(--accent);font:700 .85rem var(--mono);box-shadow:none}
+[data-signal-demo=c-web] .packet{box-shadow:none;background:var(--accent);border-radius:3px}
+[data-signal-demo=c-web] .log-stat{color:var(--accent)}
+@media(max-width:550px){
+  html[data-signal-demo] body{padding:12px!important}
+  .allocator-demo .memory-grid{grid-template-columns:repeat(16,minmax(0,1fr));padding:6px;gap:2px}
+  .allocator-demo .memory-block{font-size:.55rem}
+  .allocator-demo #stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .lab-legend{gap:5px 10px}
+}
+@media(prefers-reduced-motion:reduce){html[data-signal-demo] button{transition:none}}
+</style>
+</head>
+
+<body>
+    <div class="terminal-header">
+        <span>LISP CORE v0.1.0-alpha</span>
+        <span>CONNECTED: localhost:2342</span>
+    </div>
+
+    <div class="layout">
+        <div class="terminal-body" id="terminal">
+            <div class="output-line" style="color: var(--lisp-warning)">TokyoNight Lisp Subsystem [READY]</div>
+            <div class="output-line">Type (help) for list of primitives.</div>
+            <div id="outputArea"></div>
+            <div class="prompt-line">
+                <span class="prompt">lisp></span>
+                <input type="text" class="input-field" id="userInput" spellcheck="false" autocomplete="off">
+            </div>
+        </div>
+
+        <div class="history-sidebar">
+            <div class="sidebar-title">Env History</div>
+            <div id="historyList">
+                <div class="history-item">(+ 1 2)</div>
+                <div class="history-item">(defun sq (x) (* x x))</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+
+        const input = document.getElementById('userInput');
+        const outputArea = document.getElementById('outputArea');
+        const historyList = document.getElementById('historyList');
+        const terminal = document.getElementById('terminal');
+
+        let history = [];
+        let historyIndex = -1;
+
+        const userFns = {};
+        const variables = {};
+
+
+        // =====================
+        // UTILS
+        // =====================
+
+        function toNum(x) {
+            if (variables[x]) x = variables[x];
+            let n = Number(x);
+            return isNaN(n) ? x : n;
+        }
+
+        function parseArgs(str) {
+
+            if (!str.trim()) return [];
+
+            return str
+                .match(/"[^"]*"|[^\s]+/g)
+                .map(x => x.replace(/^"|"$/g, ""));
+        }
+
+
+        // =====================
+        // COMMAND REGISTRY
+        // =====================
+
+        const commands = {
+
+            "+": {
+                help: "(+ a b c ...) add",
+                fn: (...a) => a.map(toNum).reduce((p, c) => p + c, 0)
+            },
+
+            "-": {
+                help: "(- a b ...)",
+                fn: (...a) => a.map(toNum).reduce((p, c) => p - c)
+            },
+
+            "*": {
+                help: "(* a b ...)",
+                fn: (...a) => a.map(toNum).reduce((p, c) => p * c, 1)
+            },
+
+            "/": {
+                help: "(/ a b ...)",
+                fn: (...a) => a.map(toNum).reduce((p, c) => p / c)
+            },
+
+            "list": {
+                help: "(list a b c)",
+                fn: (...a) => `(${a.join(" ")})`
+            },
+
+            "echo": {
+                help: '(echo "text")',
+                fn: (...a) => a.join(" ")
+            },
+
+            "len": {
+                help: "(len a b c)",
+                fn: (...a) => a.length
+            },
+
+            "rand": {
+                help: "(rand)",
+                fn: () => Math.floor(Math.random() * 100)
+            },
+
+            "time": {
+                help: "(time)",
+                fn: () => new Date().toLocaleTimeString()
+            },
+
+            "clear": {
+                help: "(clear)",
+                fn: () => {
+                    outputArea.innerHTML = "";
+                    return "";
+                }
+            },
+
+            "version": {
+                help: "(version)",
+                fn: () => "v0.3 REPL"
+            }
+
+        };
+
+
+
+        // =====================
+        // HELP
+        // =====================
+
+        function getHelp(arg) {
+
+            if (!arg) {
+
+                let out = [];
+
+                Object.values(commands)
+                    .forEach(c => out.push(c.help));
+
+                Object.keys(variables)
+                    .forEach(v => out.push(`$${v}`));
+
+                Object.keys(userFns)
+                    .forEach(f => out.push(`(defun ${f} ...)`));
+
+                return out.join("\n");
+            }
+
+            if (commands[arg])
+                return commands[arg].help;
+
+            if (variables[arg])
+                return `$${arg} = ${variables[arg]}`;
+
+            if (userFns[arg])
+                return `<fn ${arg}>`;
+
+            return "No help";
+
+        }
+
+
+        // =====================
+        // INPUT
+        // =====================
+
+        input.addEventListener("keydown", (e) => {
+
+            if (e.key === "Enter") {
+
+                let cmd = input.value.trim();
+
+                if (!cmd) return;
+
+                processCommand(cmd);
+
+                history.unshift(cmd);
+                historyIndex = -1;
+
+                input.value = "";
+            }
+
+
+            if (e.key === "ArrowUp") {
+
+                if (historyIndex + 1 < history.length) {
+
+                    historyIndex++;
+
+                    input.value = history[historyIndex];
+                }
+            }
+
+            if (e.key === "ArrowDown") {
+
+                if (historyIndex > 0) {
+
+                    historyIndex--;
+
+                    input.value = history[historyIndex];
+
+                } else {
+
+                    historyIndex = -1;
+                    input.value = "";
+                }
+            }
+
+        });
+
+
+
+        // =====================
+        // LOG
+        // =====================
+
+        function log(text, color = 'var(--lisp-fg)') {
+
+            let line = document.createElement("div");
+
+            line.className = "output-line";
+
+            line.style.color = color;
+
+            line.textContent = text;
+
+            outputArea.appendChild(line);
+
+            terminal.scrollTop = terminal.scrollHeight;
+        }
+
+
+
+        // =====================
+        // PROCESS
+        // =====================
+
+        function processCommand(cmd) {
+
+            log(`lisp> ${cmd}`, 'var(--lisp-accent)');
+
+            let h = document.createElement("div");
+
+            h.className = "history-item";
+
+            h.textContent = cmd;
+
+            h.onclick = () => input.value = cmd;
+
+            historyList.prepend(h);
+
+
+            setTimeout(() => {
+
+                try {
+
+                    let r = evaluate(cmd);
+
+                    if (r !== "")
+                        log(`=> ${r}`, 'var(--lisp-success)');
+
+                }
+                catch (e) {
+
+                    log("!! " + e.message, 'var(--lisp-error)');
+
+                }
+
+            }, 40);
+        }
+
+
+
+        // =====================
+        // EVAL
+        // =====================
+
+        function evaluate(cmd) {
+
+
+            // help
+
+            let h = cmd.match(/^\(\s*help\s*([^\)]*)\)$/);
+
+            if (h)
+                return getHelp(h[1].trim());
+
+
+            // defvar
+
+            let dv = cmd.match(/^\(\s*defvar\s+(\w+)\s+(.+)\)$/);
+
+            if (dv) {
+
+                variables[dv[1]] = dv[2];
+
+                return dv[1];
+            }
+
+
+            // read var
+
+            if (cmd.startsWith("$")) {
+
+                let n = cmd.slice(1);
+
+                return variables[n] ?? "NIL";
+            }
+
+
+            // defun fake
+
+            let df = cmd.match(/^\(\s*defun\s+(\w+)/);
+
+            if (df) {
+
+                userFns[df[1]] = true;
+
+                return df[1].toUpperCase();
+            }
+
+
+            // call
+
+            let m = cmd.match(/^\(\s*([^\s]+)\s*(.*?)\)$/);
+
+            if (!m) return "NIL";
+
+            let name = m[1];
+
+            let args = parseArgs(m[2]);
+
+
+            if (userFns[name])
+                return `<fn ${name}>`;
+
+
+            let c = commands[name];
+
+            if (!c)
+                throw new Error("Unknown: " + name);
+
+
+            return c.fn(...args);
+        }
+
+
+
+        // focus
+
+        terminal.addEventListener("click", () => input.focus());
+
+    </script>
+</body>
+
+</html>

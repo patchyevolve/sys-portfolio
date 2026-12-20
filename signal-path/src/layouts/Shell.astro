@@ -1,0 +1,52 @@
+---
+import '../styles/site.css';
+import '../styles/route-masks.css';
+const { title, theme = 'dark', slug, description = 'Daksh Walia builds systems software, network tools and backend infrastructure. Explore project case studies and interactive systems experiments.' } = Astro.props;
+const publicBuild = import.meta.env.PUBLIC_SIGNAL_RELEASE === '1';
+const origin = 'https://sysportfolio.netlify.app';
+const indexable = publicBuild && title !== 'Page not found';
+const canonical = new URL(Astro.url.pathname, origin).href;
+---
+<!DOCTYPE html>
+<html lang="en" data-theme={theme}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    {indexable ? <>
+      <link rel="canonical" href={canonical} />
+      <meta property="og:type" content="website" />
+      <meta property="og:title" content={title + ' · Signal Path'} />
+      <meta property="og:description" content={description} />
+      <meta property="og:url" content={canonical} />
+    </> : <meta name="robots" content="noindex,nofollow,noarchive" />}
+    <meta name="color-scheme" content={theme === 'light' ? 'only light' : 'dark'} />
+    <meta name="theme-color" content={theme === 'light' ? '#f4f0e5' : '#121a17'} />
+    <title>{title} · Signal Path</title>
+    <script is:inline>
+      try {
+        const key = 'signal-path/curtain-v2';
+        const pending = JSON.parse(sessionStorage.getItem(key) || 'null');
+        if (pending) sessionStorage.removeItem(key);
+        const age = pending ? Date.now() - pending.at : -1;
+        if (pending && (pending.kind === 'project' || pending.kind === 'catalog')
+            && pending.path === location.pathname && pending.hash === location.hash && age >= 0 && age < 6000) {
+          document.documentElement.dataset.routeArrival = pending.kind;
+          setTimeout(() => {
+            if (!document.documentElement.dataset.routePlay) delete document.documentElement.dataset.routeArrival;
+          }, 850);
+        }
+      } catch {}
+    </script>
+  </head>
+  <body data-project={slug} data-mosaic={theme === 'light' ? 'paper' : undefined}>
+    <a class="skip" href="#main">Skip to content</a>
+    <slot />
+    <script>
+      import '../runtime/navigation';
+      import '../runtime/reveal';
+      import '../runtime/mosaic-ambient';
+    </script>
+  </body>
+</html>

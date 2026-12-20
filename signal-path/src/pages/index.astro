@@ -1,0 +1,80 @@
+---
+import Shell from '../layouts/Shell.astro';
+import Process from '../components/Process.astro';
+import SystemsLab from '../components/SystemsLab.astro';
+import Skills from '../components/Skills.astro';
+import SwitchArt from '../components/SwitchArt.astro';
+import { projects } from '../content/projects';
+---
+<Shell title="Daksh / Systems portfolio">
+  <header class="main-navbar wrap">
+    <a class="brand" href="#home" aria-label="Signal Path home"><span class="brand-mark" aria-hidden="true">▧</span> SIGNAL PATH</a>
+    <nav aria-label="Main"><a href="#work">Work</a><a href="#lab">Lab</a><a href="#skills">Skills</a><a href="#about">About</a></nav>
+  </header>
+  <main id="main" tabindex="-1">
+    <div id="home" class="arrival" data-scroll-engulf>
+      <div class="arrival-scene" data-arrival-scene>
+        <section class="surface-light landing" data-mosaic="landing">
+      <div class="wrap hero-layout">
+        <figure class="hero-instrument">
+          <SwitchArt />
+          <figcaption class="instrument-caption"><span>NETWORK SWITCH</span><span>Hover or tap to scatter</span></figcaption>
+        </figure>
+        <div class="landing-copy">
+          <p class="eyebrow"><span class="status-dot"></span> DAKSH / SYSTEMS PORTFOLIO</p>
+          <h1>Systems you can trace<span class="accent">.</span></h1>
+          <p class="lede">I build systems software, network tools, and backend infrastructure. Here’s how the pieces fit, what I tested, and where the limits are.</p>
+          <div class="hero-actions"><a class="button" href="#work">See the work <span aria-hidden="true">↘</span></a><a href="#process" data-skip-wipe>How I build <span aria-hidden="true">↓</span></a></div>
+        </div>
+      </div>
+        </section>
+      </div>
+    </div>
+    <div class="dark-sections" data-glyph-field data-mosaic="dark">
+      <Process />
+      <section id="work" class="catalog wrap" aria-labelledby="work-title">
+        <p class="eyebrow"><span class="accent">03</span> / PROJECT INDEX</p>
+        <div class="catalog-heading"><h2 id="work-title" tabindex="-1">Projects</h2><span class="badge">{projects.length} PROJECTS</span></div>
+        <ol class="projects">
+          {projects.map((project,index) => <li><a id={`work-${project.slug}`} href={`/work/${project.slug}/`} data-project-card={project.slug} class="project">
+            <span class="project-no">{String(index+1).padStart(2,'0')}</span>
+            <span class="project-content"><strong>{project.title}</strong><span>{project.summary}</span><span class="tags">{project.tags.map(x => <span>{x}</span>)}</span></span>
+            <span class="open" aria-hidden="true">↗</span>
+          </a></li>)}
+        </ol>
+      </section>
+      <SystemsLab />
+      <Skills />
+    </div>
+    <div class="section-seam" data-section-seam="lighten" aria-hidden="true"></div>
+    <section id="about" class="surface-light about-section" data-mosaic="paper" aria-labelledby="about-title">
+      <div class="wrap about-layout">
+        <p class="eyebrow">06 / ABOUT &amp; CONTACT</p>
+        <h2 id="about-title">About me.</h2>
+        <p class="lede">I’m Daksh. I’m most interested in what a system does at its boundaries: how it moves data, handles failure, and shows what happened.</p>
+        <div class="about-grid">
+          <article><h3>What I work with</h3><ul><li><a href="/work/forge/">Backend runtimes</a></li><li><a href="/work/opertur/">Systems programming</a></li><li><a href="/work/network-fundamentals-lab/">Networking fundamentals</a></li></ul></article>
+          <article>
+            <h3>Find me online</h3>
+            <p>Browse my code or connect with me professionally.</p>
+            <div class="about-contact-links">
+              <a href="https://github.com/patchyevolve">GitHub</a>
+              <a href="https://www.linkedin.com/in/daksh-walia-107748308/">LinkedIn</a>
+            </div>
+          </article>
+          <article>
+            <h3>Freelancing</h3>
+            <p>For backend integrations or self-hosted deployments, get in touch by email.</p>
+            <div class="about-contact-links"><a href="mailto:ishandaksh1000@gmail.com">Email me</a></div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="surface-light"><div class="wrap footer"><span>DAKSH / SIGNAL PATH</span><span>{import.meta.env.PUBLIC_SIGNAL_RELEASE === '1' ? 'SYSTEMS PORTFOLIO' : 'PRIVATE PREVIEW'}</span></div></footer>
+  <script>
+    import '../runtime/sections';
+    const legacy = location.hash === '#projects' ? '#work' : location.hash === '#contact' ? '#about' : '';
+    if (legacy) location.replace(legacy);
+  </script>
+</Shell>

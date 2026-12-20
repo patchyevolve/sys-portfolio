@@ -1,0 +1,4 @@
+Rust, C++, C, Linux/Tux, and Python: Simple Icons, https://github.com/simple-icons/simple-icons.
+Brand marks identify the technologies only; trademarks belong to their owners.
+Assembly (CPU), Networks (Network), and API design (Braces): Lucide, https://lucide.dev.
+Upstream SVG shapes are unmodified. The site supplies the display color.

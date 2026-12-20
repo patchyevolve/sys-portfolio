@@ -1,0 +1,71 @@
+---
+import CaseExampleArt from './CaseExampleArt.astro';
+import type {CaseDiagram} from '../content/case-diagrams';
+const { preview, slug } = Astro.props as {preview:CaseDiagram['preview'];slug:string};
+---
+<div class="case-demo" data-case-demo>
+  <div class="case-demo-top"><span>Behavior walkthrough</span><span>Illustration, not a live run</span><button class="demo-play" data-demo-play type="button">Play sequence</button></div>
+  <div class="case-demo-controls" role="group" aria-label={preview.label}>
+    {preview.states.map(([title],i)=><button type="button" data-case-demo-select={i} aria-controls={'case-demo-'+slug+'-'+i} aria-pressed={i===0?'true':'false'}>{title}</button>)}
+  </div>
+  <div class="case-demo-panels" aria-live="polite">
+    {preview.states.map(([title,value,effect],i)=><section id={'case-demo-'+slug+'-'+i} data-case-demo-panel>
+      <h3>{title}</h3><CaseExampleArt slug={slug} step={i} /><p class="case-demo-readout">{value}</p><p class="case-demo-effect">{effect}</p>
+    </section>)}
+  </div>
+</div>
+<p class="case-demo-note">{preview.note}</p>
+<script>
+for(const root of document.querySelectorAll<HTMLElement>('[data-case-demo]')){
+ const controls=[...root.querySelectorAll<HTMLButtonElement>('[data-case-demo-select]')];
+ const panels=[...root.querySelectorAll<HTMLElement>('[data-case-demo-panel]')];
+ const play=root.querySelector<HTMLButtonElement>('[data-demo-play]');
+ let active=0,timer=0;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const select=(index:number)=>{
+  active=index;
+  controls.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
+  panels.forEach((panel,i)=>panel.hidden=i!==index);
+ };
+ const stop=()=>{window.clearInterval(timer);timer=0;if(play)play.textContent='Play sequence';};
+ root.classList.add('case-demo-ready');
+ select(0);
+ controls.forEach((button,i)=>button.addEventListener('click',()=>{stop();select(i);}));
+ if(play){
+  const reconcile=()=>{play.hidden=reduced.matches;stop();};
+  reduced.addEventListener('change',reconcile);reconcile();
+  play.addEventListener('click',()=>{
+   if(timer){stop();return;}
+   if(active===panels.length-1)select(0);
+   play.textContent='Pause';
+   timer=window.setInterval(()=>{
+    if(active>=panels.length-1){stop();return;}
+    select(active+1);
+   },1800);
+  });
+ }
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
+ addEventListener('pagehide',stop);
+}
+</script>
+<style>
+.case-demo{background:#14231e;color:#f5faf4;border:1px solid #34463d;border-radius:12px;overflow:hidden;}
+.case-demo-top{display:flex;gap:.7rem 1rem;justify-content:space-between;flex-wrap:wrap;padding:.85rem 1rem;border-bottom:1px solid #3b5144;font:500 .78rem/1.4 var(--mono,monospace);color:#c0d0c6;}
+.demo-play{display:none;margin-left:auto;font:inherit;border:1px solid #829e8a;color:#e4f8e7;background:#3c514a80;border-radius:5px;min-height:34px;padding:.25rem .65rem;cursor:pointer}
+.case-demo-ready .demo-play:not([hidden]){display:inline-block}
+.case-demo-controls{display:none;flex-wrap:wrap;padding:.6rem;gap:.35rem;background:#1e3026;}
+.case-demo-ready .case-demo-controls{display:flex;}
+.case-demo-controls button{cursor:pointer;border:1px solid #6c8678;border-radius:5px;background:#1e3026;color:#f1f7ef;min-height:42px;padding:.55rem .8rem;font:inherit;font-size:.85rem;}
+.case-demo-controls button[aria-pressed="true"]{border-color:#98d6b0;background:#c9e6d4;color:#183528;font-weight:650;}
+.case-demo-controls button:focus-visible{outline:2px solid #f0bd83;outline-offset:2px;}
+.case-demo-panels section{padding:1.2rem;border-top:1px solid #3b5144;}
+.case-demo-panels section[hidden]{display:none;}
+.case-demo-panels h3{font:600 .82rem/1.4 var(--mono,monospace);color:#b8d3c2;margin:0 0 .6rem;}
+.case-demo-panels p{max-width:62ch;}
+.case-demo-readout{font:600 clamp(1rem,2.3vw,1.4rem)/1.4 var(--mono,monospace);overflow-wrap:anywhere;margin:0 0 .6rem;color:#e0f8e7;}
+.case-demo-ready section:not([hidden]) .case-demo-readout{animation:case-readout .28s ease both;}
+.case-demo-effect{font-size:.95rem;line-height:1.55;margin:0;color:#d2dfd5;}
+.case-demo-note{font-size:.9rem;}
+@keyframes case-readout{from{opacity:.5;transform:translateY(4px);}to{opacity:1;transform:none;}}
+@media(prefers-reduced-motion:reduce){.case-demo-ready section:not([hidden]) .case-demo-readout{animation:none;}}
+</style>
